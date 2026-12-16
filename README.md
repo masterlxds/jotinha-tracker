@@ -1,6 +1,8 @@
 # PSN Daily Tracker (GitHub Actions)
 
-Coleta diariamente às **04:00 (horário de Brasília)** o estado acumulado de jogos, horas jogadas, número de sessões e troféus (resumo do perfil + progresso por jogo) de um usuário da PSN via **GitHub Actions**, salvando os snapshots em JSON no próprio repositório. Um script separado calcula o **diff entre dias** e gera um **relatório HTML interativo com gráficos**.
+📊 **Relatório público (GitHub Pages):** https://masterlxds.github.io/jotinha-tracker/
+
+Coleta diariamente às **04:00 (horário de Brasília)** o estado acumulado de jogos, horas jogadas, número de sessões e troféus (resumo do perfil + progresso por jogo) de um usuário da PSN via **GitHub Actions**, salvando os snapshots em JSON no próprio repositório e publicando o **relatório HTML interativo com gráficos** automaticamente no GitHub Pages.
 
 ## 1. Pré-requisitos
 
