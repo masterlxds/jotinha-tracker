@@ -1,0 +1,21 @@
+{
+  "name": "psn-daily-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Coletor diário de tempo de jogo e sessões da PSN via GitHub Actions com script de diff e relatório HTML.",
+  "scripts": {
+    "collect": "tsx src/collector/index.ts",
+    "report": "tsx src/report/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "psn-api": "^2.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

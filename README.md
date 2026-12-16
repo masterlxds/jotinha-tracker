@@ -1,0 +1,62 @@
+# PSN Daily Tracker (GitHub Actions)
+
+Coleta diariamente às **04:00 (horário de Brasília)** o estado acumulado de jogos, horas jogadas e número de sessões de um usuário da PSN via **GitHub Actions**, salvando os snapshots em JSON no próprio repositório. Um script separado calcula o **diff entre dias** e gera um **relatório HTML interativo com gráficos**.
+
+## 1. Pré-requisitos
+
+1. **Perfil público:** o jogador monitorado precisa estar com o **Histórico de Jogos** visível publicamente na PSN (ou ser amigo da conta usada na autenticação).
+2. **Token `PSN_NPSSO`** *(recomenda-se usar uma conta PSN secundária)*:
+   - Faça login em https://www.playstation.com no navegador.
+   - Na mesma sessão, abra https://ca.account.sony.com/api/v1/ssocookie.
+   - Copie o valor do campo `"npsso"`.
+   - *Obs.:* o token `npsso` costuma expirar a cada ~60 dias. Quando expirar, o workflow falhará com uma mensagem clara e o GitHub enviará e-mail de alerta — basta atualizar o Secret.
+
+## 2. Configurar no GitHub
+
+1. Suba este projeto para um repositório **privado** no GitHub.
+2. Em **Settings → Secrets and variables → Actions**:
+   - Em **Secrets**, crie:
+     - `PSN_NPSSO`: seu token `npsso`
+   - Em **Variables** (ou em **Secrets**), crie:
+     - `PSN_ONLINE_ID`: o PSN Online ID do jogador monitorado
+     - *(Opcional)* `PSN_ACCOUNT_ID`: o `accountId` numérico (evita 1 chamada de busca; você pode copiar do 1º snapshot salvo)
+3. Vá na aba **Actions → Coleta Diária PSN (04:00 BRT) → Run workflow** para testar manualmente e criar o 1º snapshot (baseline).
+
+Os snapshots serão salvos automaticamente em:
+```text
+data/snapshots/<PSN_ONLINE_ID>/YYYY-MM-DD.json
+```
+
+> **Nota sobre o cron do GitHub Actions:** `0 7 * * *` (07:00 UTC = 04:00 BRT). O agendador do GitHub pode ter alguns minutos de atraso em horários cheios, mas isso não afeta o cálculo diário.
+
+## 3. Rodar localmente
+
+```bash
+npm install
+```
+
+### Coletar um snapshot manual
+```bash
+PSN_NPSSO="seu_token" PSN_ONLINE_ID="NomeDoPlayer" npm run collect
+```
+
+### Gerar o relatório com diff e gráficos (HTML)
+Depois de ter pelo menos **2 snapshots** (dia 1 = baseline, dia 2+ = atividade):
+
+```bash
+# Gera reports/<onlineId>-report.html automaticamente
+npm run report
+
+# Filtrando por período ou escolhendo o caminho de saída
+npm run report -- --player NomeDoPlayer --from 2026-12-01 --to 2026-12-31 --out ./meu-relatorio.html
+
+# Exportar o diff em JSON (para integrar com sua plataforma de tracking)
+npm run report -- --json
+```
+
+## 4. Testes e validação
+
+```bash
+npm run typecheck
+npm test
+```
