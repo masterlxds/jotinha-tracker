@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { FileSnapshotStore, sanitizeOnlineIdForPath } from "../storage/fileStore.js";
 import { buildActivityReport } from "./diff.js";
-import { generateHtmlReport } from "./generateHtml.js";
+import { generateBaselineHtmlReport, generateHtmlReport } from "./generateHtml.js";
 
 interface CliArgs {
   player?: string;
@@ -55,6 +55,29 @@ async function main(): Promise<void> {
   }
 
   const snapshots = await store.listSnapshots(player);
+
+  if (snapshots.length === 0) {
+    throw new Error(
+      `Nenhum snapshot encontrado para "${player}". Rode \`npm run collect\` primeiro.`
+    );
+  }
+
+  if (snapshots.length === 1 && !args.json) {
+    const html = generateBaselineHtmlReport(snapshots[0]);
+    const safeName = sanitizeOnlineIdForPath(snapshots[0].onlineId);
+    const outPath = args.out
+      ? path.resolve(args.out)
+      : path.resolve("reports", `${safeName}-report.html`);
+
+    await fs.mkdir(path.dirname(outPath), { recursive: true });
+    await fs.writeFile(outPath, html, "utf8");
+
+    console.log(
+      `[PSN Report] Relatório inicial (baseline de ${snapshots[0].date}) gerado em ${outPath}.`
+    );
+    return;
+  }
+
   const report = buildActivityReport(snapshots, {
     from: args.from,
     to: args.to,

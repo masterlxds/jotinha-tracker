@@ -1,20 +1,26 @@
-name: Coleta Diária PSN (04:00 BRT)
+name: Coleta Diária PSN e Deploy Pages
 
 on:
   schedule:
     # 07:00 UTC = 04:00 America/Sao_Paulo (BRT, UTC-3)
     - cron: "0 7 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: psn-daily-snapshot
+  group: psn-daily-snapshot-and-pages
   cancel-in-progress: false
 
 jobs:
   collect:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do repositório
@@ -49,3 +55,42 @@ jobs:
             git commit -m "chore(snapshot): coleta diária PSN ${DATE}"
             git push
           fi
+
+  deploy-pages:
+    needs: collect
+    if: always() && (needs.collect.result == 'success' || needs.collect.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout da branch main atualizada
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar relatório HTML
+        env:
+          PSN_ONLINE_ID: ${{ vars.PSN_ONLINE_ID || secrets.PSN_ONLINE_ID }}
+        run: npm run report -- --out public/index.html
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar artefato do Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

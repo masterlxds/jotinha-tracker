@@ -1,5 +1,9 @@
 import { formatSeconds } from "../psn/duration.js";
-import type { PlayerActivityReport, TrophyCounts } from "../storage/types.js";
+import type {
+  PlayerActivityReport,
+  PlayerDailySnapshot,
+  TrophyCounts,
+} from "../storage/types.js";
 
 const PALETTE = [
   "#60a5fa",
@@ -41,6 +45,193 @@ function formatCategory(category: string): string {
     default:
       return category;
   }
+}
+
+export function generateBaselineHtmlReport(snapshot: PlayerDailySnapshot): string {
+  const totalSecondsAllTime = snapshot.games.reduce(
+    (sum, g) => sum + g.playDurationSeconds,
+    0
+  );
+  const totalSessionsAllTime = snapshot.games.reduce((sum, g) => sum + g.playCount, 0);
+  const topAllTime = [...snapshot.games]
+    .sort((a, b) => b.playDurationSeconds - a.playDurationSeconds)
+    .slice(0, 25);
+
+  const rows = topAllTime
+    .map(
+      (g) => `
+      <tr>
+        <td>${escapeHtml(g.name)}</td>
+        <td><span class="badge">${escapeHtml(formatCategory(g.category))}</span></td>
+        <td class="num">${escapeHtml(formatSeconds(g.playDurationSeconds))}</td>
+        <td class="num">${g.playCount}</td>
+        <td class="nowrap muted">${
+          g.lastPlayedDateTime ? escapeHtml(g.lastPlayedDateTime.slice(0, 10)) : "—"
+        }</td>
+      </tr>`
+    )
+    .join("");
+
+  const trophySummary = snapshot.trophies?.summary;
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório PSN — ${escapeHtml(snapshot.onlineId)}</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.75rem; }
+    h2 { margin: 0 0 14px 0; font-size: 1.15rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+    .banner {
+      background: rgba(96, 165, 250, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      color: #dbeafe;
+      font-size: 0.94rem;
+    }
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .nowrap { white-space: nowrap; }
+    .muted { color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(96, 165, 250, 0.16);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Relatório de Atividade PSN — ${escapeHtml(snapshot.onlineId)}</h1>
+        <div class="subtitle">Baseline inicial coletado em ${escapeHtml(snapshot.date)}</div>
+      </div>
+      <div class="subtitle">Account ID: ${escapeHtml(snapshot.accountId)}</div>
+    </header>
+
+    <div class="banner">
+      Primeiro snapshot registrado! Os gráficos de atividade diária (horas jogadas, sessões e troféus por dia) serão exibidos automaticamente após a próxima coleta diária às <strong>04:00 BRT</strong>.
+    </div>
+
+    <section class="grid-kpis">
+      <div class="card">
+        <div class="kpi-label">Jogos Registrados</div>
+        <div class="kpi-value">${snapshot.totalGames}</div>
+        <div class="kpi-sub">${snapshot.trophies ? `${snapshot.trophies.totalTitles} listas de troféus` : "Histórico PSN"}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Tempo Total Acumulado</div>
+        <div class="kpi-value">${escapeHtml(formatSeconds(totalSecondsAllTime))}</div>
+        <div class="kpi-sub">Soma de todos os títulos</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Sessões Acumuladas</div>
+        <div class="kpi-value">${totalSessionsAllTime.toLocaleString("pt-BR")}</div>
+        <div class="kpi-sub">Total histórico de aberturas</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Troféus Totais</div>
+        <div class="kpi-value">${trophySummary ? trophySummary.totalEarned.toLocaleString("pt-BR") : "—"}</div>
+        <div class="kpi-sub">${
+          trophySummary
+            ? `Nível ${trophySummary.trophyLevel} (${trophySummary.progress}%) · ${escapeHtml(
+                formatTrophyBreakdown(trophySummary.earnedTrophies)
+              )}`
+            : "Sem dados de troféus"
+        }</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Top 25 Jogos Mais Jogados (Histórico Acumulado)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Jogo</th>
+              <th>Plataforma</th>
+              <th class="num">Tempo Acumulado</th>
+              <th class="num">Sessões</th>
+              <th>Última Vez Jogado</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows || '<tr><td colspan="5" class="muted">Nenhum jogo encontrado.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
+`;
 }
 
 export function generateHtmlReport(report: PlayerActivityReport): string {
