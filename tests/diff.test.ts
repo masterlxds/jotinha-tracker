@@ -97,6 +97,95 @@ describe("buildActivityReport", () => {
     assert.ok(html.includes("Hades"));
   });
 
+  it("calcula diff diário de troféus por jogo e totais", () => {
+    const day1: PlayerDailySnapshot = {
+      ...makeSnapshot("2026-12-10", [
+        { titleId: "PPSA001", name: "Elden Ring", seconds: 36000, sessions: 10 },
+      ]),
+      trophies: {
+        summary: {
+          trophyLevel: 210,
+          progress: 40,
+          tier: 3,
+          earnedTrophies: { bronze: 100, silver: 30, gold: 10, platinum: 2 },
+          totalEarned: 142,
+        },
+        totalTitles: 1,
+        titles: [
+          {
+            npCommunicationId: "NPWR001_00",
+            npServiceName: "trophy2",
+            name: "Elden Ring",
+            platform: "PS5",
+            progress: 80,
+            definedTrophies: { bronze: 24, silver: 14, gold: 3, platinum: 1 },
+            earnedTrophies: { bronze: 20, silver: 12, gold: 2, platinum: 0 },
+            lastUpdatedDateTime: "2026-12-10T01:00:00Z",
+          },
+        ],
+      },
+    };
+
+    const day2: PlayerDailySnapshot = {
+      ...makeSnapshot("2026-12-11", [
+        { titleId: "PPSA001", name: "Elden Ring", seconds: 43200, sessions: 11 },
+      ]),
+      trophies: {
+        summary: {
+          trophyLevel: 211,
+          progress: 15,
+          tier: 3,
+          earnedTrophies: { bronze: 102, silver: 31, gold: 11, platinum: 3 },
+          totalEarned: 147,
+        },
+        totalTitles: 2,
+        titles: [
+          {
+            npCommunicationId: "NPWR001_00",
+            npServiceName: "trophy2",
+            name: "Elden Ring",
+            platform: "PS5",
+            progress: 100,
+            definedTrophies: { bronze: 24, silver: 14, gold: 3, platinum: 1 },
+            earnedTrophies: { bronze: 21, silver: 13, gold: 3, platinum: 1 },
+            lastUpdatedDateTime: "2026-12-11T02:00:00Z",
+          },
+          {
+            npCommunicationId: "NPWR002_00",
+            npServiceName: "trophy2",
+            name: "Hades",
+            platform: "PS5",
+            progress: 5,
+            definedTrophies: { bronze: 38, silver: 7, gold: 4, platinum: 1 },
+            earnedTrophies: { bronze: 1, silver: 0, gold: 0, platinum: 0 },
+            lastUpdatedDateTime: "2026-12-11T03:00:00Z",
+          },
+        ],
+      },
+    };
+
+    const report = buildActivityReport([day1, day2]);
+
+    assert.equal(report.totalTrophiesCount, 5);
+    assert.deepEqual(report.totalTrophiesEarned, {
+      bronze: 2,
+      silver: 1,
+      gold: 1,
+      platinum: 1,
+    });
+    assert.equal(report.latestTrophySummary?.trophyLevel, 211);
+    assert.equal(report.days[0].trophyGains.length, 2);
+    assert.equal(report.days[0].trophyGains[0].name, "Elden Ring");
+    assert.equal(report.days[0].trophyGains[0].progressBefore, 80);
+    assert.equal(report.days[0].trophyGains[0].progressAfter, 100);
+    assert.equal(report.days[0].trophyGains[1].name, "Hades");
+    assert.equal(report.days[0].trophyGains[1].isNewTitle, true);
+
+    const html = generateHtmlReport(report);
+    assert.ok(html.includes("Troféus no Período"));
+    assert.ok(html.includes("80% → 100%"));
+  });
+
   it("falha com mensagem clara se houver menos de 2 snapshots", () => {
     assert.throws(
       () =>

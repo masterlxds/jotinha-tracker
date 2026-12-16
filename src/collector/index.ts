@@ -1,5 +1,6 @@
 import { authenticatePsn } from "../psn/auth.js";
 import { fetchAllPlayedGames, resolveAccountId } from "../psn/fetchPlayerTitles.js";
+import { fetchPlayerTrophies } from "../psn/fetchPlayerTrophies.js";
 import { FileSnapshotStore } from "../storage/fileStore.js";
 import type { PlayerDailySnapshot } from "../storage/types.js";
 
@@ -46,6 +47,9 @@ async function main(): Promise<void> {
   );
   const games = await fetchAllPlayedGames(authorization, accountId);
 
+  console.log(`[PSN Collector] Buscando estado de troféus de "${canonicalOnlineId}"...`);
+  const trophies = await fetchPlayerTrophies(authorization, accountId);
+
   const now = new Date();
   const snapshotDate = formatDateInTimezone(now, timeZone);
 
@@ -57,13 +61,17 @@ async function main(): Promise<void> {
     accountId,
     totalGames: games.length,
     games,
+    trophies,
   };
 
   const store = new FileSnapshotStore(snapshotsDir);
   const savedPath = await store.saveSnapshot(snapshot);
 
+  const { summary } = trophies;
   console.log(
-    `[PSN Collector] Snapshot salvo em ${savedPath} (${games.length} jogos registrados para ${snapshotDate}).`
+    `[PSN Collector] Snapshot salvo em ${savedPath} ` +
+      `(${games.length} jogos, ${trophies.totalTitles} listas de troféus, ` +
+      `nível ${summary.trophyLevel}, ${summary.totalEarned} troféus totais para ${snapshotDate}).`
   );
 }
 

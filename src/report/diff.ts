@@ -1,15 +1,50 @@
 import type {
   DailyActivity,
   DailyGameDelta,
+  DailyTrophyTitleDelta,
   GameSnapshot,
   GameSummary,
   PlayerActivityReport,
   PlayerDailySnapshot,
+  TrophyCounts,
+  TrophyTitleSnapshot,
 } from "../storage/types.js";
 
 export interface BuildReportOptions {
   from?: string; // YYYY-MM-DD (inclusive)
   to?: string; // YYYY-MM-DD (inclusive)
+}
+
+function emptyTrophies(): TrophyCounts {
+  return { bronze: 0, silver: 0, gold: 0, platinum: 0 };
+}
+
+function sumTrophies(counts: TrophyCounts): number {
+  return counts.bronze + counts.silver + counts.gold + counts.platinum;
+}
+
+function addTrophies(target: TrophyCounts, delta: TrophyCounts): void {
+  target.bronze += delta.bronze;
+  target.silver += delta.silver;
+  target.gold += delta.gold;
+  target.platinum += delta.platinum;
+}
+
+function diffTrophyCounts(curr: TrophyCounts, prev?: TrophyCounts): TrophyCounts {
+  if (!prev) {
+    return {
+      bronze: Math.max(0, curr.bronze),
+      silver: Math.max(0, curr.silver),
+      gold: Math.max(0, curr.gold),
+      platinum: Math.max(0, curr.platinum),
+    };
+  }
+  return {
+    bronze: Math.max(0, curr.bronze - prev.bronze),
+    silver: Math.max(0, curr.silver - prev.silver),
+    gold: Math.max(0, curr.gold - prev.gold),
+    platinum: Math.max(0, curr.platinum - prev.platinum),
+  };
 }
 
 function diffCalendarDays(prevDate: string, currDate: string): number {
@@ -28,7 +63,7 @@ export function buildActivityReport(
   if (rawSnapshots.length < 2) {
     throw new Error(
       `São necessários pelo menos 2 snapshots para calcular o diff diário (encontrado(s): ${rawSnapshots.length}). ` +
-        `O 1º dia serve como baseline; a partir do 2º dia o relatório já exibe o tempo jogado e sessões.`
+        `O 1º dia serve como baseline; a partir do 2º dia o relatório já exibe o tempo jogado, sessões e troféus.`
     );
   }
 
@@ -51,6 +86,7 @@ export function buildActivityReport(
     const prev = sorted[i - 1];
     const curr = sorted[i];
 
+    // Diff de jogos / horas / sessões
     const prevGamesMap = new Map<string, GameSnapshot>();
     for (const g of prev.games) {
       prevGamesMap.set(g.titleId, g);
@@ -89,6 +125,39 @@ export function buildActivityReport(
     const totalDeltaSeconds = gameDeltas.reduce((sum, g) => sum + g.deltaSeconds, 0);
     const totalDeltaSessions = gameDeltas.reduce((sum, g) => sum + g.deltaSessions, 0);
 
+    // Diff de troféus (quando ambos os snapshots possuem dados de troféus)
+    const dayTrophyDelta = emptyTrophies();
+    const trophyGains: DailyTrophyTitleDelta[] = [];
+
+    if (prev.trophies && curr.trophies) {
+      const prevTrophyMap = new Map<string, TrophyTitleSnapshot>();
+      for (const t of prev.trophies.titles) {
+        prevTrophyMap.set(t.npCommunicationId, t);
+      }
+
+      for (const currTitle of curr.trophies.titles) {
+        const prevTitle = prevTrophyMap.get(currTitle.npCommunicationId);
+        const delta = diffTrophyCounts(currTitle.earnedTrophies, prevTitle?.earnedTrophies);
+        const totalDelta = sumTrophies(delta);
+
+        if (totalDelta > 0) {
+          addTrophies(dayTrophyDelta, delta);
+          trophyGains.push({
+            npCommunicationId: currTitle.npCommunicationId,
+            name: currTitle.name,
+            platform: currTitle.platform,
+            deltaTrophies: delta,
+            totalDelta,
+            progressBefore: prevTitle ? prevTitle.progress : 0,
+            progressAfter: currTitle.progress,
+            isNewTitle: !prevTitle,
+          });
+        }
+      }
+
+      trophyGains.sort((a, b) => b.totalDelta - a.totalDelta || a.name.localeCompare(b.name));
+    }
+
     allDays.push({
       date: curr.date,
       previousDate: prev.date,
@@ -96,6 +165,9 @@ export function buildActivityReport(
       totalDeltaSeconds,
       totalDeltaSessions,
       games: gameDeltas,
+      deltaTrophies: dayTrophyDelta,
+      totalDeltaTrophies: sumTrophies(dayTrophyDelta),
+      trophyGains,
     });
   }
 
@@ -115,11 +187,14 @@ export function buildActivityReport(
   let totalSeconds = 0;
   let totalSessions = 0;
   let activeDays = 0;
+  const totalTrophiesEarned = emptyTrophies();
 
   for (const day of filteredDays) {
     totalSeconds += day.totalDeltaSeconds;
     totalSessions += day.totalDeltaSessions;
-    if (day.totalDeltaSeconds > 0 || day.totalDeltaSessions > 0) {
+    addTrophies(totalTrophiesEarned, day.deltaTrophies);
+
+    if (day.totalDeltaSeconds > 0 || day.totalDeltaSessions > 0 || day.totalDeltaTrophies > 0) {
       activeDays += 1;
     }
 
@@ -163,6 +238,9 @@ export function buildActivityReport(
     totalSessions,
     averageSecondsPerTrackedDay: Math.round(totalSeconds / totalTrackedDays),
     averageSecondsPerActiveDay: activeDays > 0 ? Math.round(totalSeconds / activeDays) : 0,
+    totalTrophiesEarned,
+    totalTrophiesCount: sumTrophies(totalTrophiesEarned),
+    latestTrophySummary: latest.trophies?.summary,
     days: filteredDays,
     topGames,
   };

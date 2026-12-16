@@ -1,3 +1,35 @@
+export interface TrophyCounts {
+  bronze: number;
+  silver: number;
+  gold: number;
+  platinum: number;
+}
+
+export interface TrophyProfileSummary {
+  trophyLevel: number;
+  progress: number;
+  tier: number;
+  earnedTrophies: TrophyCounts;
+  totalEarned: number;
+}
+
+export interface TrophyTitleSnapshot {
+  npCommunicationId: string;
+  npServiceName: "trophy" | "trophy2";
+  name: string;
+  platform: string;
+  progress: number;
+  definedTrophies: TrophyCounts;
+  earnedTrophies: TrophyCounts;
+  lastUpdatedDateTime: string;
+}
+
+export interface PlayerTrophiesSnapshot {
+  summary: TrophyProfileSummary;
+  totalTitles: number;
+  titles: TrophyTitleSnapshot[];
+}
+
 export interface GameSnapshot {
   titleId: string;
   name: string;
@@ -18,6 +50,7 @@ export interface PlayerDailySnapshot {
   accountId: string;
   totalGames: number;
   games: GameSnapshot[];
+  trophies?: PlayerTrophiesSnapshot;
 }
 
 export interface DailyGameDelta {
@@ -31,6 +64,17 @@ export interface DailyGameDelta {
   totalSessionsAfter: number;
 }
 
+export interface DailyTrophyTitleDelta {
+  npCommunicationId: string;
+  name: string;
+  platform: string;
+  deltaTrophies: TrophyCounts;
+  totalDelta: number;
+  progressBefore: number;
+  progressAfter: number;
+  isNewTitle: boolean;
+}
+
 export interface DailyActivity {
   date: string;
   previousDate: string;
@@ -38,6 +82,9 @@ export interface DailyActivity {
   totalDeltaSeconds: number;
   totalDeltaSessions: number;
   games: DailyGameDelta[];
+  deltaTrophies: TrophyCounts;
+  totalDeltaTrophies: number;
+  trophyGains: DailyTrophyTitleDelta[];
 }
 
 export interface GameSummary {
@@ -62,6 +109,9 @@ export interface PlayerActivityReport {
   totalSessions: number;
   averageSecondsPerTrackedDay: number;
   averageSecondsPerActiveDay: number;
+  totalTrophiesEarned: TrophyCounts;
+  totalTrophiesCount: number;
+  latestTrophySummary?: TrophyProfileSummary;
   days: DailyActivity[];
   topGames: GameSummary[];
 }

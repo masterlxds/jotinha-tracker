@@ -1,5 +1,5 @@
 import { formatSeconds } from "../psn/duration.js";
-import type { PlayerActivityReport } from "../storage/types.js";
+import type { PlayerActivityReport, TrophyCounts } from "../storage/types.js";
 
 const PALETTE = [
   "#60a5fa",
@@ -19,6 +19,15 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function formatTrophyBreakdown(t: TrophyCounts): string {
+  const parts: string[] = [];
+  if (t.platinum > 0) parts.push(`${t.platinum}P`);
+  if (t.gold > 0) parts.push(`${t.gold}O`);
+  if (t.silver > 0) parts.push(`${t.silver}Pr`);
+  if (t.bronze > 0) parts.push(`${t.bronze}B`);
+  return parts.length > 0 ? parts.join(" · ") : "—";
 }
 
 function formatCategory(category: string): string {
@@ -97,6 +106,20 @@ export function generateHtmlReport(report: PlayerActivityReport): string {
               )
               .join("");
 
+      const trophiesHtml =
+        day.trophyGains.length === 0
+          ? `<span class="muted">—</span>`
+          : day.trophyGains
+              .map(
+                (t) =>
+                  `<div class="game-pill"><strong>${escapeHtml(t.name)}</strong> · +${
+                    t.totalDelta
+                  } (${escapeHtml(formatTrophyBreakdown(t.deltaTrophies))}) · ${
+                    t.progressBefore
+                  }% → ${t.progressAfter}%</div>`
+              )
+              .join("");
+
       const gapBadge =
         day.gapDays > 1
           ? ` <span class="badge badge-warn" title="Intervalo desde o snapshot anterior (${escapeHtml(
@@ -110,6 +133,7 @@ export function generateHtmlReport(report: PlayerActivityReport): string {
         <td class="num nowrap">${escapeHtml(formatSeconds(day.totalDeltaSeconds))}</td>
         <td class="num">${day.totalDeltaSessions}</td>
         <td>${gamesHtml}</td>
+        <td>${trophiesHtml}</td>
       </tr>`;
     })
     .join("");
@@ -299,6 +323,15 @@ export function generateHtmlReport(report: PlayerActivityReport): string {
         )}% dos dias com jogo</div>
       </div>
       <div class="card">
+        <div class="kpi-label">Troféus no Período</div>
+        <div class="kpi-value">+${report.totalTrophiesCount}</div>
+        <div class="kpi-sub">${escapeHtml(formatTrophyBreakdown(report.totalTrophiesEarned))}${
+          report.latestTrophySummary
+            ? ` · Nível ${report.latestTrophySummary.trophyLevel} (${report.latestTrophySummary.progress}%)`
+            : ""
+        }</div>
+      </div>
+      <div class="card">
         <div class="kpi-label">Jogo Mais Jogado</div>
         <div class="kpi-value" style="font-size: 1.2rem;">${
           favoriteGame ? escapeHtml(favoriteGame.name) : "—"
@@ -358,6 +391,7 @@ export function generateHtmlReport(report: PlayerActivityReport): string {
               <th class="num">Tempo</th>
               <th class="num">Sessões</th>
               <th>Jogos</th>
+              <th>Troféus</th>
             </tr>
           </thead>
           <tbody>

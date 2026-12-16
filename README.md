@@ -1,6 +1,6 @@
 # PSN Daily Tracker (GitHub Actions)
 
-Coleta diariamente às **04:00 (horário de Brasília)** o estado acumulado de jogos, horas jogadas e número de sessões de um usuário da PSN via **GitHub Actions**, salvando os snapshots em JSON no próprio repositório. Um script separado calcula o **diff entre dias** e gera um **relatório HTML interativo com gráficos**.
+Coleta diariamente às **04:00 (horário de Brasília)** o estado acumulado de jogos, horas jogadas, número de sessões e troféus (resumo do perfil + progresso por jogo) de um usuário da PSN via **GitHub Actions**, salvando os snapshots em JSON no próprio repositório. Um script separado calcula o **diff entre dias** e gera um **relatório HTML interativo com gráficos**.
 
 ## 1. Pré-requisitos
 
