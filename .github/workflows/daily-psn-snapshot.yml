@@ -1,9 +1,9 @@
 name: Coleta Diária PSN e Deploy Pages
 
 on:
-  schedule:
-    # 07:17 UTC = 04:17 America/Sao_Paulo (BRT, UTC-3) — fora do minuto :00 para evitar pico/drop do GitHub Actions
-    - cron: "17 7 * * *"
+  # schedule:
+  #   # 07:17 UTC = 04:17 America/Sao_Paulo (BRT, UTC-3) — fora do minuto :00 para evitar pico/drop do GitHub Actions
+  #   - cron: "17 7 * * *"
   workflow_dispatch:
   push:
     branches:
