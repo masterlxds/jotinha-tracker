@@ -115,7 +115,7 @@ describe("generateRssXml", () => {
     );
     assert.ok(
       xml.includes(
-        '<guid isPermaLink="false">jotinha-tracker:J-Gates1:2026-12-20</guid>'
+        '<guid isPermaLink="false">jotinha-tracker:J-Gates1:2026-12-19</guid>'
       )
     );
     assert.ok(

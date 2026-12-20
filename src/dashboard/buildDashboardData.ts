@@ -159,19 +159,18 @@ function formatWeekRangeLabel(weekStart: string, weekEnd: string): string {
 }
 
 function formatPubDatePt(dateStr: string, capturedAt?: string): string {
-  const meta = formatDateMeta(dateStr);
-  if (!capturedAt) {
-    return meta.fullLabel;
+  if (capturedAt) {
+    const parsed = new Date(capturedAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      const brtMs = parsed.getTime() - 3 * 3600 * 1000;
+      const brt = new Date(brtMs);
+      const meta = formatDateMeta(formatIsoDateUtc(brt));
+      const hh = String(brt.getUTCHours()).padStart(2, "0");
+      const mm = String(brt.getUTCMinutes()).padStart(2, "0");
+      return `${meta.fullLabel} · ${hh}:${mm} BRT`;
+    }
   }
-  const parsed = new Date(capturedAt);
-  if (Number.isNaN(parsed.getTime())) {
-    return meta.fullLabel;
-  }
-  const brtMs = parsed.getTime() - 3 * 3600 * 1000;
-  const brt = new Date(brtMs);
-  const hh = String(brt.getUTCHours()).padStart(2, "0");
-  const mm = String(brt.getUTCMinutes()).padStart(2, "0");
-  return `${meta.fullLabel} · ${hh}:${mm} BRT`;
+  return formatDateMeta(dateStr).fullLabel;
 }
 
 function makeUntrackedDay(dateStr: string): DashboardDay {
@@ -234,7 +233,9 @@ function buildDashboardDay(
   snapshot: PlayerDailySnapshot | undefined,
   gameImageMap: Map<string, string>
 ): DashboardDay {
-  const meta = formatDateMeta(activity.date);
+  // Snapshots são coletados de madrugada, então a atividade sempre refere-se ao dia anterior
+  const activityDate = addDaysUtc(activity.date, -1);
+  const meta = formatDateMeta(activityDate);
   const roundedHours = roundUpHours(activity.totalDeltaSeconds);
   const { mood, moodLabel } = classifyMood(
     activity.totalDeltaSeconds,
@@ -275,7 +276,7 @@ function buildDashboardDay(
   });
 
   return {
-    date: activity.date,
+    date: activityDate,
     dayOfWeekShort: meta.dayOfWeekShort,
     dayMonth: meta.dayMonth,
     fullLabel: meta.fullLabel,
@@ -655,7 +656,8 @@ export function buildDashboardDataFromSnapshots(
   }
 
   const allTrackedDaysDesc = [...trackedDaysAsc].reverse();
-  const weeks = buildWeeks(trackedDaysAsc, latestSnapshot.date);
+  const fallbackAnchorDate = addDaysUtc(latestSnapshot.date, -1);
+  const weeks = buildWeeks(trackedDaysAsc, fallbackAnchorDate);
   const personalRecord = buildPersonalRecord(allTrackedDaysDesc);
   const rssPreviewItems = buildRssPreviewItems(allTrackedDaysDesc);
 
@@ -665,7 +667,7 @@ export function buildDashboardDataFromSnapshots(
   } else {
     const baselinePrimary = pickPreviewPrimaryGame(latestSnapshot);
     hero = {
-      date: latestSnapshot.date,
+      date: fallbackAnchorDate,
       mood: "chill",
       moodLabel: "Jogatina Tranquila",
       bannerSlot: "chill",

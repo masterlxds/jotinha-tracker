@@ -349,23 +349,24 @@ describe("buildDashboardDataFromSnapshots", () => {
 
     const byDate = new Map(data.allTrackedDaysDesc.map((d) => [d.date, d]));
 
-    // chill (3h exatas)
-    assert.equal(byDate.get("2026-12-15")?.mood, "chill");
-    assert.equal(byDate.get("2026-12-15")?.moodLabel, "Jogatina Tranquila");
-    assert.equal(byDate.get("2026-12-15")?.roundedHours, 3);
+    // Os snapshots são coletados na manhã seguinte, então cada diff é transladado 1 dia para trás
+    // chill (snapshot 2026-12-15 -> atividade de Seg 2026-12-14, 3h exatas)
+    assert.equal(byDate.get("2026-12-14")?.mood, "chill");
+    assert.equal(byDate.get("2026-12-14")?.moodLabel, "Jogatina Tranquila");
+    assert.equal(byDate.get("2026-12-14")?.roundedHours, 3);
 
-    // grind (4h 10m -> ceil 5)
-    assert.equal(byDate.get("2026-12-16")?.mood, "grind");
-    assert.equal(byDate.get("2026-12-16")?.moodLabel, "Grind");
-    assert.equal(byDate.get("2026-12-16")?.roundedHours, 5);
+    // grind (snapshot 2026-12-16 -> atividade de Ter 2026-12-15, 4h 10m -> ceil 5)
+    assert.equal(byDate.get("2026-12-15")?.mood, "grind");
+    assert.equal(byDate.get("2026-12-15")?.moodLabel, "Grind");
+    assert.equal(byDate.get("2026-12-15")?.roundedHours, 5);
 
-    // marathon (5h 01m -> ceil 6)
-    assert.equal(byDate.get("2026-12-17")?.mood, "marathon");
-    assert.equal(byDate.get("2026-12-17")?.moodLabel, "Maratona");
-    assert.equal(byDate.get("2026-12-17")?.roundedHours, 6);
+    // marathon (snapshot 2026-12-17 -> atividade de Qua 2026-12-16, 5h 01m -> ceil 6)
+    assert.equal(byDate.get("2026-12-16")?.mood, "marathon");
+    assert.equal(byDate.get("2026-12-16")?.moodLabel, "Maratona");
+    assert.equal(byDate.get("2026-12-16")?.roundedHours, 6);
 
-    // plat (1h 30m -> ceil 2, com platina sobrescrevendo)
-    const platDay = byDate.get("2026-12-18");
+    // plat (snapshot 2026-12-18 -> atividade de Qui 2026-12-17, 1h 30m -> ceil 2, com platina sobrescrevendo)
+    const platDay = byDate.get("2026-12-17");
     assert.ok(platDay);
     assert.equal(platDay.mood, "plat");
     assert.equal(platDay.moodLabel, "Parabéns pela platina");
@@ -378,6 +379,7 @@ describe("buildDashboardDataFromSnapshots", () => {
 
     // Hero reflete o último dia (plat)
     assert.equal(data.hero.mood, "plat");
+    assert.equal(data.hero.date, "2026-12-17");
     assert.equal(data.hero.headline, "Ontem Jotinha jogou 2 h");
     assert.equal(data.hero.platinumGain?.platinumNumber, 285);
     assert.equal(
@@ -385,20 +387,26 @@ describe("buildDashboardDataFromSnapshots", () => {
       "https://image.api.playstation.com/gt7.png"
     );
 
-    // Personal Record é o dia de 5h 01m (2026-12-17)
+    // Personal Record é o dia de 5h 01m (atividade de 2026-12-16, capturada em 2026-12-17)
     assert.ok(data.personalRecord);
-    assert.equal(data.personalRecord.date, "2026-12-17");
+    assert.equal(data.personalRecord.date, "2026-12-16");
+    assert.equal(data.personalRecord.dayOfWeekShort, "Qua");
     assert.equal(data.personalRecord.roundedHours, 6);
     assert.equal(data.personalRecord.durationFormatted, "5h 01m");
 
-    // Semanas Seg -> Dom com 7 posições
+    // Semanas Seg -> Dom com 7 posições (snapshot de Ter 15/12 ocupa Seg 14/12)
     assert.equal(data.weeks.length, 1);
     const week = data.weeks[0];
     assert.equal(week.days.length, 7);
     assert.equal(week.days[0].dayOfWeekShort, "Seg");
-    assert.equal(week.days[0].isTracked, false);
+    assert.equal(week.days[0].date, "2026-12-14");
+    assert.equal(week.days[0].isTracked, true);
     assert.equal(week.days[1].isTracked, true);
+    assert.equal(week.days[3].date, "2026-12-17");
+    assert.equal(week.days[3].isTracked, true);
+    assert.equal(week.days[4].isTracked, false);
     assert.equal(week.days[6].dayOfWeekShort, "Dom");
+    assert.equal(week.days[6].date, "2026-12-20");
     assert.equal(week.days[6].isTracked, false);
 
     // Vault Top 2 com formatação PT-BR
@@ -472,6 +480,42 @@ describe("buildDashboardDataFromSnapshots", () => {
         assert.equal(data.hero.platinumGain, undefined);
       }
     }
+  });
+
+  it("posiciona o snapshot coletado na segunda-feira no domingo da semana anterior", () => {
+    const sundaySnap = makeSnapshot("2026-12-20", [
+      {
+        titleId: "PPSA01547_00",
+        name: "Grand Theft Auto VI",
+        seconds: 10000,
+        sessions: 3,
+      },
+    ]);
+    const mondaySnap = makeSnapshot("2026-12-21", [
+      {
+        titleId: "PPSA01547_00",
+        name: "Grand Theft Auto VI",
+        seconds: 17200,
+        sessions: 5,
+      },
+    ]);
+
+    const data = buildDashboardDataFromSnapshots([sundaySnap, mondaySnap]);
+    assert.equal(data.weeks.length, 1);
+    const week = data.weeks[0];
+    assert.equal(week.weekStart, "2026-12-14");
+    assert.equal(week.weekEnd, "2026-12-20");
+    assert.equal(week.days[6].dayOfWeekShort, "Dom");
+    assert.equal(week.days[6].date, "2026-12-20");
+    assert.equal(week.days[6].isTracked, true);
+    assert.equal(week.days[6].totalDeltaSeconds, 7200);
+    assert.equal(week.days[6].roundedHours, 2);
+    assert.equal(data.hero.date, "2026-12-20");
+    // Data de publicação no preview continua refletindo a captura (Seg 21/12 04:17 BRT)
+    assert.equal(
+      data.rssPreviewItems[0]?.pubDateFormatted,
+      "Seg, 21 Dez 2026 · 04:17 BRT"
+    );
   });
 
   it("carrega dados reais do diretório data/snapshots via loadDashboardData", async () => {
