@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jotinha Tracker — Painel PSN (J-Gates1)</title>
+  <link rel="alternate" type="application/rss+xml" title="Jotinha Tracker — Feed RSS (J-Gates1)" href="/rss.xml" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      color: var(--foreground);
+      line-height: 1.35;
+      --lt-pink: #ff2a85;
+      --lt-magenta: #ec4899;
+      --lt-purple: #a855f7;
+      --lt-violet: #7c3aed;
+      --lt-orange: #f97316;
+      --lt-gold: #facc15;
+      --lt-amber: #fbbf24;
+      --lt-cyan: #22d3ee;
+      --lt-cyan-deep: #06b6d4;
+      --lt-display: "Arial Black", "Helvetica Neue", var(--font-sans, system-ui), sans-serif;
+    }
+
+    .app img {
+      max-width: 100%;
+    }
+
+    .app button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bento-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--card) 92%, #7c3aed);
+      border: 1px solid color-mix(in srgb, var(--border) 68%, #06b6d4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative Art-Deco stripes */
+    .deco-stripes {
+      height: 5px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 0.7fr;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .deco-stripes span {
+      display: block;
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .deco-stripes .s-cyan { background: linear-gradient(90deg, #06b6d4, #38bdf8); }
+    .deco-stripes .s-purple { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+    .deco-stripes .s-pink { background: linear-gradient(90deg, #ec4899, #ff2a85); }
+    .deco-stripes .s-gold { background: linear-gradient(90deg, #f97316, #fbbf24); }
+
+    @keyframes platPop {
+      0% { opacity: 0; transform: translateY(-4px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ===== 1. HEADER BENTO (Proposal 3 style) ===== */
+    .header-card {
+      background:
+        linear-gradient(128deg,
+          color-mix(in srgb, var(--card) 82%, #7c3aed) 0%,
+          color-mix(in srgb, var(--card) 92%, #06b6d4) 55%,
+          color-mix(in srgb, var(--card) 84%, #ec4899) 100%);
+      border-color: color-mix(in srgb, var(--border) 50%, #ec4899);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      background: linear-gradient(95deg, #06b6d4 0%, #e2e8f0 32%, #ec4899 68%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: color-mix(in srgb, var(--foreground) 84%, var(--muted-foreground));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .pill-ai {
+      background: color-mix(in srgb, var(--secondary) 75%, #7c3aed);
+      border-color: color-mix(in srgb, #ec4899 58%, var(--border));
+      color: var(--foreground);
+    }
+
+    .pill-psn {
+      background: color-mix(in srgb, var(--secondary) 75%, #06b6d4);
+      border-color: color-mix(in srgb, #06b6d4 62%, var(--border));
+      color: var(--foreground);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rss-btn {
+      background: linear-gradient(95deg, #f97316, #ec4899);
+      border-color: color-mix(in srgb, #fbbf24 60%, var(--border));
+      color: #ffffff;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .rss-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* Collapsible RSS Drawer */
+    .rss-drawer[hidden] {
+      display: none;
+    }
+
+    .rss-drawer {
+      background:
+        linear-gradient(132deg,
+          color-mix(in srgb, var(--card) 86%, #f97316) 0%,
+          color-mix(in srgb, var(--card) 90%, #7c3aed) 100%);
+      border-color: color-mix(in srgb, #fbbf24 55%, var(--border));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: platPop 0.2s ease-out;
+    }
+
+    .rss-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rss-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--foreground);
+    }
+
+    .rss-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--secondary) 72%, #f97316);
+      border: 1px solid color-mix(in srgb, #fbbf24 52%, var(--border));
+      color: var(--foreground);
+    }
+
+    .rss-endpoint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: calc(var(--radius) - 2px);
+      background: color-mix(in srgb, var(--secondary) 82%, #06b6d4);
+      border: 1px solid color-mix(in srgb, var(--border) 60%, #06b6d4);
+    }
+
+    .rss-url {
+      font-size: 11px;
+      color: #22d3ee;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .rss-copy-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, #fbbf24 65%, var(--border));
+      background: linear-gradient(95deg, #ec4899, #7c3aed);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .rss-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+
+    .rss-item {
+      padding: 10px 12px;
+      border-radius: calc(var(--radius) - 2px);
+      background: color-mix(in srgb, var(--secondary) 78%, #7c3aed);
+      border: 1px solid color-mix(in srgb, var(--border) 65%, #ec4899);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+
+    .rss-item-meta {
+      font-size: 10px;
+      color: color-mix(in srgb, var(--foreground) 80%, #fbbf24);
+    }
+
+    .rss-item-title {
+      font-weight: 800;
+      color: var(--foreground);
+      font-size: 12px;
+    }
+
+    .rss-item-desc {
+      color: color-mix(in srgb, var(--foreground) 84%, transparent);
+      line-height: 1.35;
+    }
+
+    /* ===== 2. HERO BANNER & PLATINUM CARD (Proposal 3 cleaned up) ===== */
+    .hero-card {
+      background:
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--card) 80%, #fbbf24) 0%,
+          color-mix(in srgb, var(--card) 88%, #7c3aed) 48%,
+          color-mix(in srgb, var(--card) 78%, #ec4899) 100%);
+      border: 1px solid #fbbf24;
+      box-shadow:
+        0 0 0 1px rgba(236, 72, 153, 0.45),
+        0 10px 28px -12px rgba(251, 191, 36, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .hero-card[data-state="chill"] {
+      background:
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--card) 84%, #06b6d4) 0%,
+          color-mix(in srgb, var(--card) 92%, #7c3aed) 100%);
+      border-color: color-mix(in srgb, #06b6d4 78%, var(--border));
+      box-shadow: 0 8px 22px -12px color-mix(in srgb, #06b6d4 40%, transparent);
+    }
+
+    .hero-card[data-state="grind"] {
+      background:
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--card) 84%, #f97316) 0%,
+          color-mix(in srgb, var(--card) 88%, #ec4899) 100%);
+      border-color: color-mix(in srgb, #f97316 78%, #ec4899);
+      box-shadow: 0 8px 22px -12px color-mix(in srgb, #f97316 40%, transparent);
+    }
+
+    .hero-card[data-state="marathon"] {
+      background:
+        linear-gradient(135deg,
+          color-mix(in srgb, var(--card) 78%, #6d28d9) 0%,
+          color-mix(in srgb, var(--card) 84%, #ff2a85) 100%);
+      border-color: color-mix(in srgb, #ff2a85 80%, #7c3aed);
+      box-shadow: 0 8px 24px -12px color-mix(in srgb, #ff2a85 48%, transparent);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .banner-frame {
+      border-radius: calc(var(--radius) - 2px);
+      overflow: hidden;
+      border: 2px solid #fbbf24;
+      background: #120521;
+      line-height: 0;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.38);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .hero-card[data-state="chill"] .banner-frame {
+      border-color: #22d3ee;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.3);
+    }
+
+    .hero-card[data-state="grind"] .banner-frame {
+      border-color: #f97316;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.34);
+    }
+
+    .hero-card[data-state="marathon"] .banner-frame {
+      border-color: #ff2a85;
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.42);
+    }
+
+    /* Clean, pure, unfiltered artwork */
+    .banner-photo {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: none;
+      filter: none;
+    }
+
+    .banner-photo.is-active {
+      display: block;
+    }
+
+    .hero-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hero-headline-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hero-mood-chip {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(251, 191, 36, 0.22);
+      border: 1px solid #fbbf24;
+      color: var(--foreground);
+    }
+
+    .hero-card[data-state="chill"] .hero-mood-chip {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: #22d3ee;
+    }
+
+    .hero-card[data-state="grind"] .hero-mood-chip {
+      background: rgba(249, 115, 22, 0.22);
+      border-color: #f97316;
+    }
+
+    .hero-card[data-state="marathon"] .hero-mood-chip {
+      background: rgba(255, 42, 133, 0.24);
+      border-color: #ff2a85;
+    }
+
+    .hero-headline {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--foreground);
+    }
+
+    .hero-headline .hr-num {
+      color: #f59e0b;
+      text-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-card[data-state="chill"] .hero-headline .hr-num { color: #06b6d4; text-shadow: none; }
+    .hero-card[data-state="grind"] .hero-headline .hr-num { color: #f97316; text-shadow: none; }
+    .hero-card[data-state="marathon"] .hero-headline .hr-num { color: #ff2a85; text-shadow: 0 0 14px rgba(255, 42, 133, 0.32); }
+
+    .hero-exact-meta {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: color-mix(in srgb, var(--foreground) 86%, var(--muted-foreground));
+    }
+
+    /* Platinum Card / Mood Card */
+    .plat-card {
+      padding: 11px 12px;
+      border-radius: calc(var(--radius) - 2px);
+      background:
+        linear-gradient(135deg,
+          color-mix(in srgb, #1a1026 88%, #fbbf24) 0%,
+          color-mix(in srgb, #180c24 90%, #ec4899) 100%);
+      border: 1.5px solid #fbbf24;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 16px -6px rgba(251, 191, 36, 0.45);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .plat-card.normal-mode {
+      background: color-mix(in srgb, var(--secondary) 86%, #7c3aed);
+      border-color: color-mix(in srgb, var(--border) 62%, #06b6d4);
+      box-shadow: none;
+      color: var(--foreground);
+    }
+
+    .plat-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 2px solid #fbbf24;
+      background: #1e1b4b;
+    }
+
+    .plat-card.normal-mode .plat-icon {
+      border-color: color-mix(in srgb, var(--border) 48%, #06b6d4);
+    }
+
+    .plat-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .plat-kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .plat-kicker {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde68a;
+      line-height: 1.2;
+    }
+
+    .plat-card.normal-mode .plat-kicker {
+      color: color-mix(in srgb, var(--foreground) 80%, #22d3ee);
+    }
+
+    .plat-shuffle-btn {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(251, 191, 36, 0.7);
+      background: rgba(251, 191, 36, 0.16);
+      color: #fef08a;
+      font-size: 12px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .plat-shuffle-btn:hover {
+      background: rgba(251, 191, 36, 0.34);
+      transform: rotate(12deg) scale(1.06);
+    }
+
+    .plat-card.normal-mode .plat-shuffle-btn {
+      display: none;
+    }
+
+    .plat-msg {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .hero-mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .mini-stat {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--secondary) 78%, transparent);
+      border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .mini-stat-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: color-mix(in srgb, var(--foreground) 76%, var(--muted-foreground));
+    }
+
+    .mini-stat-val {
+      font-size: 12px;
+      font-weight: 800;
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+      font-variant-numeric: tabular-nums;
+      color: var(--foreground);
+    }
+
+    /* 4-button Switcher Row */
+    .switcher-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .state-btn {
+      flex: 1 1 auto;
+      appearance: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+      background: color-mix(in srgb, var(--secondary) 84%, transparent);
+      border: 1px solid color-mix(in srgb, var(--border) 74%, transparent);
+      color: var(--foreground);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .state-btn:hover {
+      border-color: #ec4899;
+      transform: translateY(-1px);
+    }
+
+    .state-btn.active[data-target="chill"] {
+      background: linear-gradient(135deg, #06b6d4 0%, #7c3aed 100%);
+      border-color: #a5f3fc;
+      color: #ffffff;
+    }
+
+    .state-btn.active[data-target="grind"] {
+      background: linear-gradient(135deg, #f97316 0%, #ec4899 100%);
+      border-color: #fed7aa;
+      color: #ffffff;
+    }
+
+    .state-btn.active[data-target="marathon"] {
+      background: linear-gradient(135deg, #ff2a85 0%, #6d28d9 100%);
+      border-color: #f9a8d4;
+      color: #ffffff;
+    }
+
+    .state-btn.active[data-target="plat"] {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 48%, #ec4899 100%);
+      border-color: #fde68a;
+      color: #120521;
+      box-shadow: 0 3px 12px -4px rgba(251, 191, 36, 0.72);
+    }
+
+    /* ===== 3. BOLETIM SEMANAL (Leonida Daily style + Multi-Game Stacked Bars) ===== */
+    .weekly-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid color-mix(in srgb, var(--lt-purple) 48%, var(--border));
+      background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--card) 84%, #2e1065) 0%,
+        color-mix(in srgb, var(--card) 86%, #1f0a34) 100%
+      );
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--lt-display);
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--foreground);
+    }
+
+    .chip-total {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--secondary) 75%, #4c1d95);
+      color: var(--foreground);
+      border: 1px solid color-mix(in srgb, var(--lt-pink) 48%, var(--border));
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .week-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1.5px solid color-mix(in srgb, var(--lt-pink) 55%, var(--border));
+      background: #1a0730;
+      color: #facc15;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #ff2a85;
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .week-range-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--foreground);
+      min-width: 136px;
+      text-align: center;
+    }
+
+    /* Fixed 220px chart stage */
+    .chart-stage {
+      position: relative;
+      height: 220px;
+      width: 100%;
+      padding: 8px 8px 0 26px;
+      border-radius: calc(var(--radius) - 2px);
+      background: linear-gradient(180deg, rgba(18, 5, 33, 0.9) 0%, rgba(36, 9, 58, 0.96) 100%);
+      border: 1px solid rgba(168, 85, 247, 0.42);
+      overflow: hidden;
+    }
+
+    .chart-grid-guides {
+      position: absolute;
+      left: 6px;
+      right: 8px;
+      bottom: 33px;
+      height: 122px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .chart-grid-line {
+      border-top: 1px dashed rgba(168, 85, 247, 0.28);
+      position: relative;
+    }
+
+    .chart-grid-line span {
+      position: absolute;
+      left: 0;
+      top: -6px;
+      background: rgba(24, 7, 42, 0.85);
+      padding-right: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      color: rgba(233, 213, 255, 0.62);
+    }
+
+    .chart-bars {
+      position: relative;
+      z-index: 1;
+      height: 212px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      align-items: end;
+    }
+
+    .bar-col {
+      height: 212px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      background: transparent;
+      border: none;
+      padding: 0 2px 6px;
+      border-radius: 8px 8px 0 0;
+      transition: background 0.15s ease;
+    }
+
+    .bar-col:hover,
+    .bar-col.selected {
+      background: rgba(255, 42, 133, 0.14);
+    }
+
+    .bar-crown {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+
+    .icon-cluster {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 2px;
+    }
+
+    .bar-game-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1.5px solid #22d3ee;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      background: #1e1038;
+      display: block;
+      position: relative;
+    }
+
+    .icon-cluster.is-multi .bar-game-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+    }
+
+    .icon-cluster.is-multi .bar-game-icon + .bar-game-icon,
+    .icon-cluster.is-multi .bar-game-icon + .icon-more-badge {
+      margin-left: -7px;
+    }
+
+    .icon-more-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: #120521;
+      border: 1.5px solid #a855f7;
+      color: #fef08a;
+      font-size: 9px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 4;
+    }
+
+    .icon-fallback {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--lt-display);
+      font-size: 9px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .plat-mini-badge {
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #120521;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #120521;
+      box-shadow: 0 0 6px rgba(250, 204, 21, 0.9);
+      z-index: 6;
+    }
+
+    .bar-hours {
+      font-family: var(--lt-display);
+      font-size: 11px;
+      line-height: 1;
+      color: #fef08a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .bar-col.is-zero .bar-hours {
+      color: rgba(216, 180, 254, 0.58);
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    .bar-rect {
+      width: 72%;
+      max-width: 44px;
+      border-radius: 7px 7px 3px 3px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 0 12px rgba(255, 42, 133, 0.3);
+      transition: height 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, border-color 0.15s ease;
+    }
+
+    .bar-segment {
+      width: 100%;
+      min-height: 4px;
+    }
+
+    .bar-segment + .bar-segment {
+      border-top: 1px solid rgba(18, 5, 33, 0.9);
+    }
+
+    .bar-col.is-plat .bar-rect {
+      border-color: #facc15;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.6);
+    }
+
+    .bar-col.is-zero .bar-rect {
+      height: 5px !important;
+      background: rgba(168, 85, 247, 0.25);
+      border: 1px dashed rgba(216, 180, 254, 0.42);
+      box-shadow: none;
+    }
+
+    .bar-col.selected .bar-rect {
+      border-color: #22d3ee;
+      filter: brightness(1.14);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.48);
+    }
+
+    .bar-day-labels {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      line-height: 1.05;
+    }
+
+    .bar-dow {
+      font-size: 10px;
+      font-weight: 800;
+      color: #f3e8ff;
+      letter-spacing: 0.04em;
+    }
+
+    .bar-date {
+      font-size: 9px;
+      color: #c4b5fd;
+    }
+
+    .bar-col.selected .bar-dow {
+      color: #22d3ee;
+    }
+
+    /* Selected-day Dossier with individual game chips */
+    .day-dossier {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: calc(var(--radius) - 2px);
+      background: linear-gradient(95deg, #17062a 0%, #260a3f 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      color: #f5f3ff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dossier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dossier-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dossier-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #22d3ee;
+    }
+
+    .dossier-plat-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.2);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .dossier-total-pill {
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: rgba(255, 42, 133, 0.22);
+      border: 1px solid rgba(255, 42, 133, 0.65);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fef08a;
+    }
+
+    .dossier-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .game-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px 5px 5px;
+      border-radius: 8px;
+      background: rgba(18, 5, 33, 0.72);
+      border: 1px solid rgba(168, 85, 247, 0.42);
+      color: #f8fafc;
+      font-size: 11px;
+    }
+
+    .game-chip-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      object-fit: cover;
+      background: #2e1065;
+      flex-shrink: 0;
+    }
+
+    .game-chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .game-chip-name {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .game-chip-time {
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .dossier-zero {
+      font-size: 11.5px;
+      color: #e9d5ff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===== 4 & 5. MIDDLE 2-COLUMN GRID (Leonida Daily exact style) ===== */
+    .middle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* Wanted Poster */
+    .wanted-poster {
+      position: relative;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 2.5px dashed #facc15;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(255, 42, 133, 0.28), transparent 44%),
+        radial-gradient(circle at 12% 85%, rgba(249, 115, 22, 0.2), transparent 42%),
+        linear-gradient(155deg, #250838 0%, #150524 62%, #3a0b2e 100%);
+      color: #fff7ed;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .poster-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .poster-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: #ff2a85;
+      color: #ffffff;
+      font-family: var(--lt-display);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .poster-subtag {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #fde047;
+      text-transform: uppercase;
+    }
+
+    .poster-title {
+      margin: 0;
+      font-family: var(--lt-display);
+      font-size: 20px;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #facc15;
+      text-shadow: 0 2px 10px rgba(250, 204, 21, 0.35);
+    }
+
+    .poster-body {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .poster-cover-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      transform: rotate(-3deg);
+    }
+
+    .poster-cover {
+      width: 66px;
+      height: 66px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 2.5px solid #facc15;
+      box-shadow: 0 6px 16px rgba(255, 42, 133, 0.45);
+      display: block;
+      background: #2e1065;
+    }
+
+    .poster-star-sticker {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #facc15;
+      color: #120521;
+      font-family: var(--lt-display);
+      font-size: 9px;
+      letter-spacing: 0.04em;
+    }
+
+    .poster-stats {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .poster-record-row {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .poster-time {
+      font-family: var(--lt-display);
+      font-size: 26px;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 42, 133, 0.65);
+    }
+
+    .poster-hr-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .poster-game {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f9a8d4;
+    }
+
+    .poster-meta {
+      font-size: 11px;
+      color: #e9d5ff;
+    }
+
+    .poster-reward {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      font-size: 11.5px;
+      color: #fef9c3;
+      line-height: 1.3;
+    }
+
+    .poster-reward strong {
+      color: #facc15;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 10.5px;
+    }
+
+    /* PSN Vault */
+    .vault-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid color-mix(in srgb, var(--lt-cyan) 48%, var(--lt-purple));
+      background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--card) 84%, #2e1065) 0%,
+        color-mix(in srgb, var(--card) 86%, #172554) 100%
+      );
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+    }
+
+    .vault-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vault-title {
+      margin: 0;
+      font-family: var(--lt-display);
+      font-size: 14px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--foreground);
+    }
+
+    .vault-games-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--foreground);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .trophy-cell {
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: rgba(18, 5, 33, 0.72);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      color: #f8fafc;
+    }
+
+    .trophy-cell.t-level {
+      border-color: #22d3ee;
+      background: linear-gradient(145deg, rgba(8, 51, 68, 0.85), rgba(30, 10, 56, 0.85));
+    }
+
+    .trophy-cell.t-plat {
+      border-color: #c084fc;
+      background: linear-gradient(145deg, rgba(76, 29, 149, 0.88), rgba(30, 10, 56, 0.88));
+    }
+
+    .trophy-cell.t-gold { border-color: rgba(250, 204, 21, 0.65); }
+    .trophy-cell.t-silver { border-color: rgba(203, 213, 225, 0.55); }
+    .trophy-cell.t-bronze { border-color: rgba(249, 115, 22, 0.58); }
+
+    .trophy-cell.t-total {
+      border-color: rgba(255, 42, 133, 0.65);
+      background: linear-gradient(145deg, rgba(131, 24, 67, 0.72), rgba(30, 10, 56, 0.88));
+    }
+
+    .t-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #e9d5ff;
+    }
+
+    .t-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .t-val {
+      font-family: var(--lt-display);
+      font-size: 16px;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    .vault-top-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vault-mini-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--foreground) 72%, var(--muted-foreground));
+    }
+
+    .vault-game-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(18, 5, 33, 0.68);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      color: #f8fafc;
+    }
+
+    .vault-game-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .vault-game-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #2e1065;
+      flex-shrink: 0;
+    }
+
+    .vault-game-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vault-game-plat {
+      font-size: 9px;
+      color: #c4b5fd;
+    }
+
+    .vault-game-hours {
+      font-family: var(--lt-display);
+      font-size: 12px;
+      color: #fde047;
+      white-space: nowrap;
+    }
+
+    /* ===== 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS ===== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* Left: Termômetro de Cadeira Gamer (Leonida Daily visual style, dynamic by day) */
+    .chair-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1.5px solid rgba(249, 115, 22, 0.7);
+      background:
+        radial-gradient(circle at 92% 10%, rgba(255, 42, 133, 0.16), transparent 46%),
+        linear-gradient(150deg, #1f0836 0%, #140624 100%);
+      color: #faf5ff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chair-ref-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .chair-big {
+      font-family: var(--lt-display);
+      font-size: 26px;
+      line-height: 1.05;
+      color: #fb923c;
+      transition: color 0.25s ease;
+    }
+
+    .chair-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef08a;
+      margin-top: 2px;
+    }
+
+    .chair-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .chair-fill {
+      height: 10px;
+      width: 78%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #facc15 0%, #f97316 55%, #ff2a85 100%);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.65);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .chair-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: rgba(233, 213, 255, 0.72);
+      margin-top: 4px;
+    }
+
+    /* Right: Touch Grass Meter (Proposal 1 glass/neon style, driven by WEEKLY total) */
+    .grass-card {
+      padding: 16px;
+      border-radius: var(--radius);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(255, 42, 133, 0.14), transparent 44%),
+        radial-gradient(circle at 96% 100%, rgba(6, 182, 212, 0.14), transparent 46%),
+        color-mix(in srgb, var(--card) 82%, #6d28d9 18%);
+      border: 1.5px solid color-mix(in srgb, #a855f7 48%, var(--border));
+      box-shadow: 0 8px 24px -10px rgba(109, 40, 217, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .grass-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      color: var(--foreground);
+      white-space: nowrap;
+    }
+
+    .grass-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .grass-big {
+      font-size: 27px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--foreground);
+    }
+
+    .grass-week-pill {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--secondary) 78%, #4c1d95);
+      border: 1px solid color-mix(in srgb, #a855f7 45%, var(--border));
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--foreground);
+      text-align: right;
+    }
+
+    .grass-track-wrap {
+      position: relative;
+      padding: 4px 0 0;
+    }
+
+    .grass-track {
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff2a85 0%, #f97316 32%, #fbbf24 58%, #06b6d4 80%, #10b981 100%);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 12px rgba(139, 92, 246, 0.25);
+      position: relative;
+    }
+
+    .grass-thumb {
+      position: absolute;
+      top: 50%;
+      left: 44%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #fbbf24;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 0 3px rgba(139, 92, 246, 0.35);
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+    }
+
+    .grass-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: color-mix(in srgb, var(--foreground) 72%, transparent);
+      margin-top: 5px;
+    }
+
+    .grass-status {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--secondary) 72%, transparent);
+      border: 1px solid color-mix(in srgb, #fbbf24 44%, var(--border));
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--foreground);
+    }
+
+    /* ===== FOOTER ===== */
+    .footer-bar {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, #a855f7 38%, var(--border));
+      background: linear-gradient(
+        95deg,
+        color-mix(in srgb, var(--card) 86%, #4c1d95) 0%,
+        color-mix(in srgb, var(--card) 90%, #06b6d4) 100%
+      );
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 10.5px;
+      color: color-mix(in srgb, var(--foreground) 80%, var(--muted-foreground));
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 600px) {
+      .hero-grid,
+      .middle-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .state-btn {
+        padding: 7px 8px;
+        font-size: 10.5px;
+      }
+
+      .hero-headline {
+        font-size: 21px;
+      }
+
+      .chart-bars {
+        gap: 3px;
+      }
+
+      .icon-cluster.is-multi .bar-game-icon {
+        width: 20px;
+        height: 20px;
+      }
+
+      .bar-game-icon {
+        width: 24px;
+        height: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- 1. HEADER BENTO -->
+    <header class="bento-card header-card">
+      <div class="deco-stripes" aria-hidden="true">
+        <span class="s-cyan"></span>
+        <span class="s-purple"></span>
+        <span class="s-pink"></span>
+        <span class="s-gold"></span>
+      </div>
+      <div class="header-top">
+        <div class="brand-group">
+          <h1 class="brand-title">JOTINHA TRACKER</h1>
+          <div class="brand-sub">
+            <span>Monitoramento diário de gameplay PSN em clima Art-Deco de Leonida · <span class="mono">ID 6705643528023865900</span></span>
+          </div>
+        </div>
+        <div class="header-pills">
+          <span class="pill pill-ai">🤖 Curado por 14 IAs em consenso</span>
+          <span class="pill pill-psn">J-Gates1 · Lv. 571</span>
+          <button type="button" id="rssToggleBtn" class="pill rss-btn" aria-expanded="false" aria-controls="rssDrawer">📡 Feed RSS</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Collapsible RSS Drawer -->
+    <section id="rssDrawer" class="bento-card rss-drawer" hidden aria-label="Assinatura Feed RSS">
+      <div class="rss-head">
+        <span class="rss-title">📡 Feed RSS Oficial — <span class="mono">J-Gates1</span></span>
+        <span class="rss-badge">RSS 2.0 + Atom · Autodiscovery</span>
+      </div>
+      <div class="rss-endpoint">
+        <span class="rss-url mono">https://jotinha-tracker.vercel.app/rss.xml</span>
+        <button type="button" id="rssCopyBtn" class="rss-copy-btn">📋 Copiar URL</button>
+      </div>
+      <div class="rss-items">
+        <article class="rss-item">
+          <span class="rss-item-meta mono">Dom, 20 Dez 2026 · 04:17 BRT</span>
+          <span class="rss-item-title">Ontem Jotinha jogou 3 h</span>
+          <span class="rss-item-desc">Grand Theft Auto VI · 2h 52m jogados · PS5</span>
+        </article>
+        <article class="rss-item">
+          <span class="rss-item-meta mono">Dom, 22 Nov 2026 · 04:17 BRT</span>
+          <span class="rss-item-title">🏆 PLATINA #285! Ontem Jotinha jogou 6 h e platinou 007 First Light!</span>
+          <span class="rss-item-desc">007 First Light · 5h 42m jogados · 100% concluído</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. HERO BANNER & PLATINUM CARD -->
+    <section id="heroCard" class="bento-card hero-card" data-state="plat" aria-label="Resumo diário do Jotinha">
+      <div class="hero-grid">
+        <div class="banner-frame">
+          <img class="banner-photo" data-photo="chill" src="/Users/joao/jotinha-tracker/assets/Jota-01.jpeg" alt="Jogatina Tranquila" />
+          <img class="banner-photo" data-photo="grind" src="/Users/joao/jotinha-tracker/assets/Jota-02.jpeg" alt="Grind" />
+          <img class="banner-photo" data-photo="marathon" src="/Users/joao/jotinha-tracker/assets/Jota-03.jpeg" alt="Maratona" />
+          <img class="banner-photo is-active" data-photo="plat" src="/Users/joao/jotinha-tracker/assets/Jota-plat.jpeg" alt="Parabéns pela platina" />
+        </div>
+
+        <div class="hero-info">
+          <div class="hero-headline-block">
+            <span id="heroMoodChip" class="hero-mood-chip">🏆 Parabéns pela platina</span>
+            <h2 id="heroHeadline" class="hero-headline">Ontem Jotinha jogou <span class="hr-num">6 h</span></h2>
+            <div id="heroMeta" class="hero-exact-meta">5h 42m jogados · 007 First Light</div>
+          </div>
+
+          <div id="platCard" class="plat-card">
+            <img id="platIcon" class="plat-icon" src="https://image.api.playstation.com/vulcan/ap/rnd/202612/1010/61681b0cacd2bd9c12339a6d90a0f870e1e97cce09b7c5b7.png" alt="007 First Light" referrerpolicy="no-referrer" />
+            <div class="plat-copy">
+              <div class="plat-kicker-row">
+                <span id="platKicker" class="plat-kicker">★ PLATINA #285 · 007 First Light (100%)</span>
+                <button type="button" id="platShuffleBtn" class="plat-shuffle-btn" title="Sortear outra frase de platina" aria-label="Sortear outra frase de celebração">🎲</button>
+              </div>
+              <p id="platMsg" class="plat-msg">Mais uma platina pro cofre — nenhum troféu escapou!</p>
+            </div>
+          </div>
+
+          <div class="hero-mini-stats">
+            <div class="mini-stat">
+              <span class="mini-stat-label">Platinas</span>
+              <span class="mini-stat-val">285 🏆</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Troféus</span>
+              <span class="mini-stat-val">14.137</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Biblioteca</span>
+              <span class="mini-stat-val">404 jogos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="switcher-row" role="tablist" aria-label="Selecionar humor do painel">
+        <button type="button" class="state-btn" data-target="chill" role="tab" aria-selected="false">☀️ Jogatina Tranquila</button>
+        <button type="button" class="state-btn" data-target="grind" role="tab" aria-selected="false">🌴 Grind</button>
+        <button type="button" class="state-btn" data-target="marathon" role="tab" aria-selected="false">🌙 Maratona</button>
+        <button type="button" class="state-btn active" data-target="plat" role="tab" aria-selected="true">🏆 Parabéns pela platina</button>
+      </div>
+    </section>
+
+    <!-- 3. BOLETIM SEMANAL -->
+    <section class="weekly-card" aria-label="Boletim semanal de horas jogadas">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h3 class="section-title">📊 BOLETIM SEMANAL</h3>
+          <span id="weekTotalBadge" class="chip-total mono">20h 44m · 6 dias ativos</span>
+        </div>
+        <div class="week-nav">
+          <button type="button" id="prevWeekBtn" class="nav-btn" aria-label="Semana anterior">◀</button>
+          <span id="weekRangeLabel" class="week-range-label mono">07 Dez – 13 Dez 2026</span>
+          <button type="button" id="nextWeekBtn" class="nav-btn" aria-label="Próxima semana">▶</button>
+        </div>
+      </div>
+
+      <div class="chart-stage">
+        <div class="chart-grid-guides" aria-hidden="true">
+          <div class="chart-grid-line"><span id="gridTopLabel" class="mono">6h</span></div>
+          <div class="chart-grid-line"><span id="gridMidLabel" class="mono">3h</span></div>
+          <div class="chart-grid-line"><span class="mono">0h</span></div>
+        </div>
+        <div id="chartBars" class="chart-bars"></div>
+      </div>
+
+      <div id="dayDossier" class="day-dossier" aria-live="polite"></div>
+    </section>
+
+    <!-- 4 & 5. MIDDLE 2-COLUMN GRID: RECORDE PESSOAL + COFRE PSN -->
+    <section class="middle-grid" aria-label="Recorde pessoal e cofre PSN">
+      <!-- Left: Wanted Poster -->
+      <article class="wanted-poster">
+        <div class="poster-ribbon">
+          <span class="poster-tag">PROCURADO</span>
+          <span class="poster-subtag mono">VIVO OU NO DUALSENSE</span>
+        </div>
+
+        <h3 class="poster-title">RECORDE PESSOAL</h3>
+
+        <div class="poster-body">
+          <div class="poster-cover-wrap">
+            <img
+              class="poster-cover"
+              src="https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/9f51f0ccdb65bd29c36a0907a738c2902a712f03e2fd6470.png"
+              alt="Capa Grand Theft Auto VI"
+              referrerpolicy="no-referrer"
+              onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"
+            />
+            <span class="poster-cover icon-fallback" style="display:none;background:linear-gradient(135deg,#ff2a85,#6d28d9);font-size:13px;">GTA<br>VI</span>
+            <span class="poster-star-sticker">★ 4/5</span>
+          </div>
+
+          <div class="poster-stats">
+            <div class="poster-record-row">
+              <span class="poster-time tabular">4h 53m</span>
+              <span class="poster-hr-badge mono">5 h</span>
+            </div>
+            <div class="poster-game">Grand Theft Auto VI</div>
+            <div class="poster-meta mono">17/12/2026 · Qui · PS5</div>
+          </div>
+        </div>
+
+        <div class="poster-reward">
+          <strong>Recompensa:</strong> 1 copo de água e descanso no pulso.
+        </div>
+      </article>
+
+      <!-- Right: Cofre PSN -->
+      <article class="vault-card">
+        <div class="vault-head">
+          <h3 class="vault-title">🏆 COFRE PSN DE JAILSON</h3>
+          <span class="vault-games-pill mono">404 jogos</span>
+        </div>
+
+        <div class="trophy-grid">
+          <div class="trophy-cell t-level">
+            <span class="t-label"><span class="t-dot" style="background:#22d3ee;"></span>Nível</span>
+            <span class="t-val tabular">571</span>
+          </div>
+          <div class="trophy-cell t-plat">
+            <span class="t-label"><span class="t-dot" style="background:#c084fc;"></span>Platinas</span>
+            <span class="t-val tabular">285</span>
+          </div>
+          <div class="trophy-cell t-gold">
+            <span class="t-label"><span class="t-dot" style="background:#facc15;"></span>Ouro</span>
+            <span class="t-val tabular">1.003</span>
+          </div>
+          <div class="trophy-cell t-silver">
+            <span class="t-label"><span class="t-dot" style="background:#cbd5e1;"></span>Prata</span>
+            <span class="t-val tabular">2.956</span>
+          </div>
+          <div class="trophy-cell t-bronze">
+            <span class="t-label"><span class="t-dot" style="background:#f97316;"></span>Bronze</span>
+            <span class="t-val tabular">9.893</span>
+          </div>
+          <div class="trophy-cell t-total">
+            <span class="t-label"><span class="t-dot" style="background:#ff2a85;"></span>Total</span>
+            <span class="t-val tabular">14.137</span>
+          </div>
+        </div>
+
+        <div class="vault-top-list">
+          <div class="vault-mini-label">MAIS JOGADOS NO COFRE</div>
+          <div class="vault-game-row">
+            <div class="vault-game-left">
+              <img
+                class="vault-game-icon"
+                src="https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/9f51f0ccdb65bd29c36a0907a738c2902a712f03e2fd6470.png"
+                alt="Grand Theft Auto VI"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"
+              />
+              <span class="vault-game-icon icon-fallback" style="display:none;background:#be185d;">VI</span>
+              <div style="min-width:0;">
+                <div class="vault-game-name">Grand Theft Auto VI</div>
+                <div class="vault-game-plat mono">PS5 · PPSA01547_00</div>
+              </div>
+            </div>
+            <span class="vault-game-hours tabular">176,8h</span>
+          </div>
+
+          <div class="vault-game-row">
+            <div class="vault-game-left">
+              <img
+                class="vault-game-icon"
+                src="https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/yZ7dpmjtHr1olhutHT57IFRh.png"
+                alt="Gran Turismo 7"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"
+              />
+              <span class="vault-game-icon icon-fallback" style="display:none;background:#1d4ed8;">GT7</span>
+              <div style="min-width:0;">
+                <div class="vault-game-name">Gran Turismo® 7</div>
+                <div class="vault-game-plat mono">PS5 · PPSA01317_00</div>
+              </div>
+            </div>
+            <span class="vault-game-hours tabular">116,3h</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS METER -->
+    <section class="bottom-grid" aria-label="Indicadores de sessão e bem-estar">
+      <!-- Left: Termômetro de Cadeira Gamer (dynamic by active day) -->
+      <article class="chair-card" id="chairCard">
+        <div class="meter-head">
+          <h3 class="meter-title">🌡️ Termômetro de Cadeira Gamer</h3>
+          <span id="chairRefChip" class="chair-ref-chip mono">Dia: 5h 42m</span>
+        </div>
+        <div>
+          <div id="chairBig" class="chair-big tabular">81% Aquecida</div>
+          <div id="chairStatus" class="chair-status">Quente · Risco de marca permanente</div>
+        </div>
+        <div>
+          <div class="chair-track" aria-hidden="true">
+            <div id="chairFill" class="chair-fill" style="width: 81%;"></div>
+          </div>
+          <div class="chair-scale mono">
+            <span>Fria</span>
+            <span>Morna</span>
+            <span>Pelando 🔥</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right: Touch Grass Meter (driven by weekly total) -->
+      <article class="grass-card" id="grassCard">
+        <div class="meter-head">
+          <h3 class="meter-title">🌱 Touch Grass Meter™</h3>
+          <span id="grassBadge" class="grass-badge">Alerta Solar</span>
+        </div>
+        <div class="grass-score-row">
+          <div>
+            <div id="grassPct" class="grass-big mono">44%</div>
+          </div>
+          <span id="grassWeekTotal" class="grass-week-pill mono">Total da semana: 20h 44m</span>
+        </div>
+        <div class="grass-track-wrap">
+          <div class="grass-track">
+            <div id="grassThumb" class="grass-thumb" style="left: 44%;"></div>
+          </div>
+          <div class="grass-scale mono">
+            <span>0% Caverna</span>
+            <span>50% Varanda</span>
+            <span>100% Parque</span>
+          </div>
+        </div>
+        <div id="grassStatus" class="grass-status">Status: Alerta âmbar — a janela foi aberta pela última vez na terça ☀️</div>
+      </article>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer-bar">
+      <span><strong>Jotinha Tracker</strong> · PSN <span class="mono">J-Gates1</span> (<span class="mono">6705643528023865900</span>)</span>
+      <span class="mono">Dados sincronizados diariamente às 04:17 BRT</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var GAMES = {
+        gta6: {
+          name: "Grand Theft Auto VI",
+          short: "GTA VI",
+          platform: "PS5",
+          icon: "https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/9f51f0ccdb65bd29c36a0907a738c2902a712f03e2fd6470.png",
+          gradient: "linear-gradient(180deg, #ff2a85 0%, #a855f7 100%)",
+          border: "#ff2a85",
+          swatch: "#ff2a85",
+          fallbackBg: "#be185d"
+        },
+        gt7: {
+          name: "Gran Turismo® 7",
+          short: "GT7",
+          platform: "PS5",
+          icon: "https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/yZ7dpmjtHr1olhutHT57IFRh.png",
+          gradient: "linear-gradient(180deg, #22d3ee 0%, #2563eb 100%)",
+          border: "#22d3ee",
+          swatch: "#22d3ee",
+          fallbackBg: "#1d4ed8"
+        },
+        gow: {
+          name: "God of War",
+          short: "GoW",
+          platform: "PS4",
+          icon: "https://image.api.playstation.com/vulcan/img/rnd/202011/1021/X3WIAh63yKhRRiMohLoJMeQu.png",
+          gradient: "linear-gradient(180deg, #facc15 0%, #f97316 100%)",
+          border: "#facc15",
+          swatch: "#f97316",
+          fallbackBg: "#c2410c"
+        },
+        bond: {
+          name: "007 First Light",
+          short: "007",
+          platform: "PS5",
+          icon: "https://image.api.playstation.com/vulcan/ap/rnd/202612/1010/61681b0cacd2bd9c12339a6d90a0f870e1e97cce09b7c5b7.png",
+          gradient: "linear-gradient(180deg, #fde047 0%, #ec4899 100%)",
+          border: "#fbbf24",
+          swatch: "#fbbf24",
+          fallbackBg: "#b45309"
+        }
+      };
+
+      var PLAT_PHRASES = [
+        "Mais uma platina pro cofre — nenhum troféu escapou!",
+        "100% conquistado! A estante de troféus acabou de ficar mais pesada.",
+        "Chuva de confete dourado! O DualSense merece uma moldura na parede.",
+        "Licença para platinar renovada com sucesso — 007 First Light dominado.",
+        "Até os colecionáveis mais escondidos pediram arrego dessa vez.",
+        "Troféu azul brilhando na tela! Missão cumprida do início aos créditos.",
+        "Mais um jogo riscado da lista com selo máximo de dedicação.",
+        "O nível PSN subiu de novo e o som do troféu ecoou pela sala inteira!",
+        "Nem um troféu perdível deu conta — execução cirúrgica do começo ao fim.",
+        "A platina #285 chegou com estilo! Hora de escolher a próxima vítima.",
+        "Poeira? Nunca! Esse 100% vai ficar brilhando no perfil pra sempre.",
+        "Os desenvolvedores esconderam segredos, mas Jotinha achou todos.",
+        "Dia oficial de comemoração na PSN — o algoritmo tirou o chapéu.",
+        "Respeito máximo! Finalizado, explorado e platinado sem deixar migalha.",
+        "Platina na conta! Agora é bater no peito e admirar o card dourado."
+      ];
+
+      var HERO_STATES = {
+        chill: {
+          label: "Jogatina Tranquila",
+          emoji: "☀️",
+          seconds: 10346,
+          gameId: "gta6",
+          plat: false,
+          comment: "Ritmo leve em Leonida — só uma voltinha estratégica pra soltar o controle antes de esfriar o café."
+        },
+        grind: {
+          label: "Grind",
+          emoji: "🌴",
+          seconds: 17597,
+          gameId: "gta6",
+          plat: false,
+          comment: "Foco total no sofá: 14 IAs concordam que 'só mais uma missão' virou expediente completo."
+        },
+        marathon: {
+          label: "Maratona",
+          emoji: "🌙",
+          seconds: 22680,
+          gameId: "gta6",
+          plat: false,
+          comment: "Modo madrugada lendária ativado! Até os NPCs de Vice City foram dormir antes do Jotinha."
+        },
+        plat: {
+          label: "Parabéns pela platina",
+          emoji: "🏆",
+          seconds: 20520,
+          gameId: "bond",
+          plat: true,
+          kicker: "★ PLATINA #285 · 007 First Light (100%)"
+        }
+      };
+
+      var WEEKS = [
+        {
+          range: "16 Nov – 22 Nov 2026",
+          defaultDay: 6,
+          days: [
+            { dow: "Seg", date: "16/11", games: [{ id: "gow", seconds: 7800 }] },
+            { dow: "Ter", date: "17/11", games: [{ id: "bond", seconds: 10800 }] },
+            { dow: "Qua", date: "18/11", games: [{ id: "bond", seconds: 9600 }, { id: "gow", seconds: 5400 }] },
+            { dow: "Qui", date: "19/11", games: [] },
+            { dow: "Sex", date: "20/11", games: [{ id: "gow", seconds: 22680 }] },
+            { dow: "Sáb", date: "21/11", games: [{ id: "gt7", seconds: 10200 }] },
+            { dow: "Dom", date: "22/11", games: [{ id: "bond", seconds: 20520 }], plat: true }
+          ]
+        },
+        {
+          range: "07 Dez – 13 Dez 2026",
+          defaultDay: 5,
+          days: [
+            { dow: "Seg", date: "07/12", games: [{ id: "gt7", seconds: 7560 }] },
+            { dow: "Ter", date: "08/12", games: [] },
+            { dow: "Qua", date: "09/12", games: [{ id: "gta6", seconds: 9000 }, { id: "gt7", seconds: 5400 }] },
+            { dow: "Qui", date: "10/12", games: [{ id: "gta6", seconds: 12000 }] },
+            { dow: "Sex", date: "11/12", games: [{ id: "gta6", seconds: 10800 }, { id: "gt7", seconds: 4680 }] },
+            { dow: "Sáb", date: "12/12", games: [{ id: "gta6", seconds: 10200 }, { id: "gt7", seconds: 5100 }, { id: "gow", seconds: 4500 }] },
+            { dow: "Dom", date: "13/12", games: [{ id: "gt7", seconds: 5400 }] }
+          ]
+        },
+        {
+          range: "14 Dez – 20 Dez 2026",
+          defaultDay: 3,
+          days: [
+            { dow: "Seg", date: "14/12", games: [] },
+            { dow: "Ter", date: "15/12", games: [] },
+            { dow: "Qua", date: "16/12", games: [] },
+            { dow: "Qui", date: "17/12", games: [{ id: "gta6", seconds: 17597 }] },
+            { dow: "Sex", date: "18/12", games: [{ id: "gta6", seconds: 13805 }] },
+            { dow: "Sáb", date: "19/12", games: [{ id: "gta6", seconds: 6478 }] },
+            { dow: "Dom", date: "20/12", games: [{ id: "gta6", seconds: 10346 }] }
+          ]
+        }
+      ];
+
+      function roundUpHours(seconds) {
+        return seconds <= 0 ? 0 : Math.ceil(seconds / 3600);
+      }
+
+      function formatHM(seconds) {
+        if (!seconds || seconds <= 0) return "0h 00m";
+        var totalMin = Math.round(seconds / 60);
+        var h = Math.floor(totalMin / 60);
+        var m = totalMin % 60;
+        return h + "h " + (m < 10 ? "0" + m : m) + "m";
+      }
+
+      function sumDaySeconds(day) {
+        var sum = 0;
+        if (!day || !day.games) return 0;
+        for (var i = 0; i < day.games.length; i++) {
+          sum += day.games[i].seconds || 0;
+        }
+        return sum;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function makeFallbackSvg(label, bg) {
+        var safe = String(label || "?").slice(0, 3).toUpperCase();
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="12" fill="' + bg + '"/><text x="32" y="39" font-family="sans-serif" font-size="18" font-weight="800" fill="#ffffff" text-anchor="middle">' + safe + '</text></svg>';
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      }
+
+      function attachFallback(imgEl, label, bg) {
+        if (!imgEl) return;
+        imgEl.onerror = function () {
+          imgEl.onerror = null;
+          imgEl.src = makeFallbackSvg(label, bg || "#7c3aed");
+        };
+      }
+
+      var lastPlatIdx = -1;
+      function pickRandomPlatPhrase() {
+        var nextIdx = Math.floor(Math.random() * PLAT_PHRASES.length);
+        if (PLAT_PHRASES.length > 1 && nextIdx === lastPlatIdx) {
+          nextIdx = (nextIdx + 1) % PLAT_PHRASES.length;
+        }
+        lastPlatIdx = nextIdx;
+        return PLAT_PHRASES[nextIdx];
+      }
+
+      // DOM elements
+      var heroCard = document.getElementById("heroCard");
+      var bannerPhotos = document.querySelectorAll(".banner-photo");
+      var heroMoodChip = document.getElementById("heroMoodChip");
+      var heroHeadline = document.getElementById("heroHeadline");
+      var heroMeta = document.getElementById("heroMeta");
+      var platCard = document.getElementById("platCard");
+      var platIcon = document.getElementById("platIcon");
+      var platKicker = document.getElementById("platKicker");
+      var platMsg = document.getElementById("platMsg");
+      var platShuffleBtn = document.getElementById("platShuffleBtn");
+      var stateBtns = document.querySelectorAll(".state-btn");
+
+      var weekTotalBadge = document.getElementById("weekTotalBadge");
+      var weekRangeLabel = document.getElementById("weekRangeLabel");
+      var prevWeekBtn = document.getElementById("prevWeekBtn");
+      var nextWeekBtn = document.getElementById("nextWeekBtn");
+      var gridTopLabel = document.getElementById("gridTopLabel");
+      var gridMidLabel = document.getElementById("gridMidLabel");
+      var chartBars = document.getElementById("chartBars");
+      var dayDossier = document.getElementById("dayDossier");
+
+      var chairRefChip = document.getElementById("chairRefChip");
+      var chairBig = document.getElementById("chairBig");
+      var chairStatus = document.getElementById("chairStatus");
+      var chairFill = document.getElementById("chairFill");
+
+      var grassBadge = document.getElementById("grassBadge");
+      var grassPct = document.getElementById("grassPct");
+      var grassWeekTotal = document.getElementById("grassWeekTotal");
+      var grassThumb = document.getElementById("grassThumb");
+      var grassStatus = document.getElementById("grassStatus");
+
+      var rssToggleBtn = document.getElementById("rssToggleBtn");
+      var rssDrawer = document.getElementById("rssDrawer");
+      var rssCopyBtn = document.getElementById("rssCopyBtn");
+
+      var currentWeekIdx = 1;
+      var selectedDayIdx = WEEKS[1].defaultDay;
+
+      // Dynamic Chair Thermometer driven by active day seconds
+      function updateChairThermometer(seconds, refLabel) {
+        var dayHours = seconds / 3600;
+        var pct = seconds <= 0 ? 18 : Math.min(100, Math.round(22 + (dayHours / 7.5) * 78));
+        var word = pct <= 30 ? "Fria" : "Aquecida";
+        var status = "";
+        var fillGrad = "";
+        var glow = "";
+        var numColor = "";
+
+        if (pct <= 30) {
+          status = "Fria / Em repouso";
+          fillGrad = "linear-gradient(90deg, #06b6d4 0%, #10b981 100%)";
+          glow = "0 0 10px rgba(34, 211, 238, 0.5)";
+          numColor = "#22d3ee";
+        } else if (pct <= 60) {
+          status = "Morna · Espuma confortável";
+          fillGrad = "linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)";
+          glow = "0 0 10px rgba(251, 191, 36, 0.55)";
+          numColor = "#facc15";
+        } else if (pct <= 84) {
+          status = "Quente · Risco de marca permanente";
+          fillGrad = "linear-gradient(90deg, #f97316 0%, #ec4899 100%)";
+          glow = "0 0 10px rgba(249, 115, 22, 0.65)";
+          numColor = "#fb923c";
+        } else {
+          status = "Pelando · Risco de Fusão 🔥";
+          fillGrad = "linear-gradient(90deg, #f97316 0%, #ff2a85 55%, #facc15 100%)";
+          glow = "0 0 12px rgba(255, 42, 133, 0.75)";
+          numColor = "#ff2a85";
+        }
+
+        chairBig.textContent = pct + "% " + word;
+        chairBig.style.color = numColor;
+        chairStatus.textContent = status;
+        chairFill.style.width = pct + "%";
+        chairFill.style.background = fillGrad;
+        chairFill.style.boxShadow = glow;
+        chairRefChip.textContent = refLabel ? refLabel : "Dia: " + formatHM(seconds);
+      }
+
+      // Dynamic Touch Grass Meter driven by weekly total
+      function updateTouchGrass(weekTotalSeconds) {
+        var weekHours = weekTotalSeconds / 3600;
+        var gp = Math.max(5, Math.min(100, Math.round(100 - (weekHours / 35) * 95)));
+        var badgeText = "Vitamina D: OK";
+        var borderColor = "#10b981";
+        var statusText = "Status: Ainda reconhece uma árvore e sente cheiro de grama 🌳✨";
+
+        if (gp <= 39) {
+          badgeText = "Modo Vampiro";
+          borderColor = "#ff2a85";
+          statusText = "Status: Fotossíntese comprometida! Recomendado 15 min de calçada 🧛‍♂️";
+        } else if (gp <= 59) {
+          badgeText = "Alerta Solar";
+          borderColor = "#fbbf24";
+          statusText = "Status: Alerta âmbar — a janela foi aberta pela última vez na terça ☀️";
+        }
+
+        grassPct.textContent = gp + "%";
+        grassWeekTotal.textContent = "Total da semana: " + formatHM(weekTotalSeconds);
+        grassBadge.textContent = badgeText;
+        grassBadge.style.borderColor = borderColor;
+        grassThumb.style.left = gp + "%";
+        grassThumb.style.borderColor = borderColor;
+        grassStatus.textContent = statusText;
+        grassStatus.style.borderColor = borderColor;
+      }
+
+      // Hero state switcher
+      function setHeroState(stateKey) {
+        var st = HERO_STATES[stateKey];
+        if (!st) return;
+        var g = GAMES[st.gameId];
+        var hNum = roundUpHours(st.seconds);
+
+        heroCard.setAttribute("data-state", stateKey);
+
+        for (var i = 0; i < bannerPhotos.length; i++) {
+          var photo = bannerPhotos[i];
+          photo.classList.toggle("is-active", photo.getAttribute("data-photo") === stateKey);
+        }
+
+        heroMoodChip.textContent = st.emoji + " " + st.label;
+        heroHeadline.innerHTML = 'Ontem Jotinha jogou <span class="hr-num">' + hNum + ' h</span>';
+        heroMeta.textContent = formatHM(st.seconds) + " jogados · " + g.name;
+
+        platIcon.src = g.icon;
+        platIcon.alt = g.name;
+        attachFallback(platIcon, g.short, g.fallbackBg);
+
+        if (st.plat) {
+          platCard.classList.remove("normal-mode");
+          platKicker.textContent = st.kicker;
+          platMsg.textContent = pickRandomPlatPhrase();
+        } else {
+          platCard.classList.add("normal-mode");
+          platKicker.textContent = st.label;
+          platMsg.textContent = st.comment;
+        }
+
+        for (var b = 0; b < stateBtns.length; b++) {
+          var active = stateBtns[b].getAttribute("data-target") === stateKey;
+          stateBtns[b].classList.toggle("active", active);
+          stateBtns[b].setAttribute("aria-selected", active ? "true" : "false");
+        }
+
+        updateChairThermometer(st.seconds, "Dia: " + formatHM(st.seconds));
+      }
+
+      // Dossier renderer for selected day
+      function renderDayDossier(day) {
+        if (!day) return;
+        var totalSec = sumDaySeconds(day);
+        var hNum = roundUpHours(totalSec);
+
+        if (totalSec === 0 || !day.games || day.games.length === 0) {
+          dayDossier.innerHTML =
+            '<div class="dossier-top">' +
+              '<div class="dossier-heading">' +
+                '<span class="dossier-kicker mono">' + escapeHtml(day.dow + " " + day.date) + ' · Descanso</span>' +
+              '</div>' +
+              '<span class="dossier-total-pill mono">Total: 0h 00m · 0 h</span>' +
+            '</div>' +
+            '<div class="dossier-zero">🛋️ Sem sessões registradas neste dia — controle recarregando na base.</div>';
+          return;
+        }
+
+        var countLabel = day.games.length === 1 ? "1 jogo" : day.games.length + " jogos";
+        var platChipHtml = day.plat ? '<span class="dossier-plat-chip">🏆 Dia de Platina</span>' : "";
+        var chipsHtml = "";
+
+        for (var i = 0; i < day.games.length; i++) {
+          var entry = day.games[i];
+          var g = GAMES[entry.id];
+          if (!g) continue;
+          chipsHtml +=
+            '<div class="game-chip">' +
+              '<img class="game-chip-icon" src="' + g.icon + '" alt="' + escapeHtml(g.name) + '" referrerpolicy="no-referrer" data-fb-label="' + escapeHtml(g.short) + '" data-fb-bg="' + g.fallbackBg + '" />' +
+              '<span class="game-chip-dot" style="background:' + g.swatch + ';"></span>' +
+              '<span class="game-chip-name">' + escapeHtml(g.name) + '</span>' +
+              '<span class="game-chip-time mono">' + formatHM(entry.seconds) + '</span>' +
+            '</div>';
+        }
+
+        dayDossier.innerHTML =
+          '<div class="dossier-top">' +
+            '<div class="dossier-heading">' +
+              '<span class="dossier-kicker mono">' + escapeHtml(day.dow + " " + day.date) + ' · ' + countLabel + '</span>' +
+              platChipHtml +
+            '</div>' +
+            '<span class="dossier-total-pill mono">Total: ' + formatHM(totalSec) + ' · ' + hNum + ' h</span>' +
+          '</div>' +
+          '<div class="dossier-chips">' + chipsHtml + '</div>';
+
+        var dossierImgs = dayDossier.querySelectorAll("img[data-fb-label]");
+        for (var k = 0; k < dossierImgs.length; k++) {
+          attachFallback(
+            dossierImgs[k],
+            dossierImgs[k].getAttribute("data-fb-label"),
+            dossierImgs[k].getAttribute("data-fb-bg")
+          );
+        }
+      }
+
+      // Weekly chart renderer with stacked multi-game bars
+      function renderWeek(idx, syncChair) {
+        var wk = WEEKS[idx];
+        if (!wk) return;
+        currentWeekIdx = idx;
+
+        if (selectedDayIdx < 0 || selectedDayIdx >= wk.days.length) {
+          selectedDayIdx = wk.defaultDay;
+        }
+
+        weekRangeLabel.textContent = wk.range;
+        prevWeekBtn.disabled = idx === 0;
+        nextWeekBtn.disabled = idx === WEEKS.length - 1;
+
+        var totalWeekSec = 0;
+        var activeDays = 0;
+        var maxDayHours = 6;
+
+        for (var i = 0; i < wk.days.length; i++) {
+          var ds = sumDaySeconds(wk.days[i]);
+          totalWeekSec += ds;
+          if (ds > 0) activeDays += 1;
+          var dh = roundUpHours(ds);
+          if (dh > maxDayHours) maxDayHours = dh;
+        }
+
+        var dayLabel = activeDays === 1 ? "1 dia ativo" : activeDays + " dias ativos";
+        weekTotalBadge.textContent = formatHM(totalWeekSec) + " · " + dayLabel;
+
+        gridTopLabel.textContent = maxDayHours + "h";
+        gridMidLabel.textContent = (maxDayHours / 2) % 1 === 0 ? (maxDayHours / 2) + "h" : (maxDayHours / 2).toFixed(1).replace(".", ",") + "h";
+
+        updateTouchGrass(totalWeekSec);
+
+        var maxBarPx = 122;
+        chartBars.innerHTML = "";
+
+        wk.days.forEach(function (day, di) {
+          var totalSec = sumDaySeconds(day);
+          var hNum = roundUpHours(totalSec);
+          var isZero = totalSec === 0 || !day.games || day.games.length === 0;
+          var isMulti = !isZero && day.games.length >= 2;
+
+          var col = document.createElement("button");
+          col.type = "button";
+          col.className = "bar-col" +
+            (isZero ? " is-zero" : "") +
+            (day.plat ? " is-plat" : "") +
+            (di === selectedDayIdx ? " selected" : "");
+          col.setAttribute("aria-label", day.dow + " " + day.date + ": " + hNum + " horas");
+
+          var crown = document.createElement("div");
+          crown.className = "bar-crown";
+
+          if (!isZero) {
+            var cluster = document.createElement("div");
+            cluster.className = "icon-cluster" + (isMulti ? " is-multi" : "");
+
+            var visibleCount = Math.min(day.games.length, 3);
+            for (var gi = 0; gi < visibleCount; gi++) {
+              var gEntry = day.games[gi];
+              var gInfo = GAMES[gEntry.id];
+              if (!gInfo) continue;
+
+              var icon = document.createElement("img");
+              icon.className = "bar-game-icon";
+              icon.src = gInfo.icon;
+              icon.alt = gInfo.short;
+              icon.setAttribute("referrerpolicy", "no-referrer");
+              icon.style.borderColor = day.plat && !isMulti ? "#facc15" : gInfo.border;
+              icon.style.zIndex = String(visibleCount - gi);
+              attachFallback(icon, gInfo.short, gInfo.fallbackBg);
+              cluster.appendChild(icon);
+            }
+
+            if (day.games.length > 3) {
+              var more = document.createElement("span");
+              more.className = "icon-more-badge";
+              more.textContent = "+" + (day.games.length - 3);
+              cluster.appendChild(more);
+            }
+
+            if (day.plat) {
+              var badge = document.createElement("span");
+              badge.className = "plat-mini-badge";
+              badge.textContent = "🏆";
+              badge.setAttribute("aria-hidden", "true");
+              cluster.appendChild(badge);
+            }
+
+            crown.appendChild(cluster);
+          }
+
+          var hrLbl = document.createElement("span");
+          hrLbl.className = "bar-hours tabular";
+          hrLbl.textContent = hNum + "h";
+          crown.appendChild(hrLbl);
+
+          var barRect = document.createElement("div");
+          barRect.className = "bar-rect";
+
+          if (isZero) {
+            barRect.style.height = "5px";
+          } else {
+            var barHeight = Math.max(18, Math.round((hNum / maxDayHours) * maxBarPx));
+            barRect.style.height = barHeight + "px";
+
+            for (var si = 0; si < day.games.length; si++) {
+              var segEntry = day.games[si];
+              var segGame = GAMES[segEntry.id];
+              if (!segGame) continue;
+              var seg = document.createElement("div");
+              seg.className = "bar-segment";
+              seg.style.flex = segEntry.seconds + " 1 0%";
+              seg.style.background = segGame.gradient;
+              barRect.appendChild(seg);
+            }
+          }
+
+          var labels = document.createElement("div");
+          labels.className = "bar-day-labels";
+          labels.innerHTML =
+            '<span class="bar-dow">' + escapeHtml(day.dow) + '</span>' +
+            '<span class="bar-date mono">' + escapeHtml(day.date) + '</span>';
+
+          col.appendChild(crown);
+          col.appendChild(barRect);
+          col.appendChild(labels);
+
+          col.addEventListener("click", function () {
+            selectedDayIdx = di;
+            var cols = chartBars.querySelectorAll(".bar-col");
+            for (var c = 0; c < cols.length; c++) {
+              cols[c].classList.toggle("selected", c === di);
+            }
+            renderDayDossier(day);
+            var ds = sumDaySeconds(day);
+            updateChairThermometer(ds, day.dow + " " + day.date + " · " + formatHM(ds));
+          });
+
+          chartBars.appendChild(col);
+        });
+
+        var selDay = wk.days[selectedDayIdx];
+        renderDayDossier(selDay);
+        if (syncChair) {
+          var selSec = sumDaySeconds(selDay);
+          updateChairThermometer(selSec, selDay.dow + " " + selDay.date + " · " + formatHM(selSec));
+        }
+      }
+
+      // Wire hero switcher buttons
+      for (var s = 0; s < stateBtns.length; s++) {
+        stateBtns[s].addEventListener("click", function () {
+          setHeroState(this.getAttribute("data-target"));
+        });
+      }
+
+      // Wire platinum phrase shuffle button
+      if (platShuffleBtn) {
+        platShuffleBtn.addEventListener("click", function () {
+          if (heroCard.getAttribute("data-state") === "plat") {
+            platMsg.textContent = pickRandomPlatPhrase();
+          }
+        });
+      }
+
+      // Wire week navigator
+      prevWeekBtn.addEventListener("click", function () {
+        if (currentWeekIdx > 0) {
+          selectedDayIdx = WEEKS[currentWeekIdx - 1].defaultDay;
+          renderWeek(currentWeekIdx - 1, true);
+        }
+      });
+
+      nextWeekBtn.addEventListener("click", function () {
+        if (currentWeekIdx < WEEKS.length - 1) {
+          selectedDayIdx = WEEKS[currentWeekIdx + 1].defaultDay;
+          renderWeek(currentWeekIdx + 1, true);
+        }
+      });
+
+      // Wire RSS drawer toggle & safe copy
+      if (rssToggleBtn && rssDrawer) {
+        rssToggleBtn.addEventListener("click", function () {
+          var willOpen = rssDrawer.hasAttribute("hidden");
+          if (willOpen) {
+            rssDrawer.removeAttribute("hidden");
+            rssToggleBtn.setAttribute("aria-expanded", "true");
+          } else {
+            rssDrawer.setAttribute("hidden", "");
+            rssToggleBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      if (rssCopyBtn) {
+        rssCopyBtn.addEventListener("click", function () {
+          var feedUrl = "https://jotinha-tracker.vercel.app/rss.xml";
+          var showCopied = function () {
+            rssCopyBtn.textContent = "✅ URL copiada!";
+            setTimeout(function () {
+              rssCopyBtn.textContent = "📋 Copiar URL";
+            }, 1800);
+          };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(feedUrl).then(showCopied, showCopied);
+            } else {
+              showCopied();
+            }
+          } catch (err) {
+            showCopied();
+          }
+        });
+      }
+
+      // Initial render: Week 1 (07 Dez – 13 Dez 2026, Sáb 12/12 3-game day) + Hero plat state
+      selectedDayIdx = WEEKS[1].defaultDay;
+      renderWeek(1, false);
+      setHeroState("plat");
+    })();
+  </script>
+</body>
+</html>

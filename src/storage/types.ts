@@ -119,3 +119,34 @@ export interface PlayerActivityReport {
   days: DailyActivity[];
   topGames: GameSummary[];
 }
+
+export interface PlatinumTimingRecord {
+  npCommunicationId: string;
+  npServiceName: "trophy" | "trophy2";
+  name: string;
+  platform: string;
+  iconUrl?: string;
+  trophyGroupId: "default" | "all";
+  totalGroupTrophies: number;
+  earnedGroupTrophies: number;
+  missingTimestampCount: number;
+  firstTrophyEarnedAt: string | null;
+  platinumEarnedAt: string | null;
+  lastTrophyEarnedAt: string | null;
+  durationSeconds: number | null;
+  spanToLastTrophySeconds: number | null;
+  isReliable: boolean;
+  isLikelyAutopop: boolean;
+  autopopReason?: string;
+  matchedPlayDurationSeconds?: number;
+  fetchedAt: string;
+}
+
+export interface PlatinumCacheFile {
+  schemaVersion: 1;
+  onlineId: string;
+  accountId: string;
+  trophyGroupId: "default" | "all";
+  updatedAt: string;
+  platinums: Record<string, PlatinumTimingRecord>;
+}

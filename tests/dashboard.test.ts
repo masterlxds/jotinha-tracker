@@ -13,10 +13,14 @@ import {
   computeChairThermometer,
   computeTouchGrass,
   formatDurationPt,
+  formatPlatinumSpeedPt,
   loadDashboardData,
   type MoodKey,
 } from "../src/dashboard/buildDashboardData.js";
-import type { PlayerDailySnapshot } from "../src/storage/types.js";
+import type {
+  PlatinumCacheFile,
+  PlayerDailySnapshot,
+} from "../src/storage/types.js";
 
 const BANNED_TERMS = [
   "Ocean Drive Edition",
@@ -83,6 +87,12 @@ describe("bannerAssets", () => {
       await resolveBannerAsset("chill", "/caminho/que/nao/existe"),
       null
     );
+
+    const flash = await resolveBannerAsset("flash");
+    assert.ok(flash, "Esperava encontrar asset para slot flash (Jota-Flash.png)");
+    assert.equal(flash.slot, "flash");
+    assert.equal(flash.mimeType, "image/png");
+    assert.ok(flash.sizeBytes > 0);
   });
 
   it("suporta extensões .png e .webp case-insensitive", async () => {
@@ -153,6 +163,15 @@ describe("helpers puros (duração, termômetro e touch grass)", () => {
     assert.equal(formatDurationPt(2700), "45m");
     assert.equal(formatDurationPt(7200), "2h 00m");
     assert.equal(formatDurationPt(14100), "3h 55m");
+  });
+
+  it("formata velocidade de platina em PT-BR corretamente", () => {
+    assert.equal(formatPlatinumSpeedPt(45), "45s");
+    assert.equal(formatPlatinumSpeedPt(789), "13m 09s");
+    assert.equal(formatPlatinumSpeedPt(3281), "54m 41s");
+    assert.equal(formatPlatinumSpeedPt(4530), "1h 15m");
+    assert.equal(formatPlatinumSpeedPt(7953), "2h 12m");
+    assert.equal(formatPlatinumSpeedPt(90000), "1d 1h");
   });
 
   it("calcula Termômetro de Cadeira Gamer em todos os tiers", () => {
@@ -518,6 +537,81 @@ describe("buildDashboardDataFromSnapshots", () => {
     );
   });
 
+  it("filtra auto-pops e registros não confiáveis e monta top 5 platinas mais rápidas com arte", () => {
+    const snap = makeSnapshot("2026-12-20", [
+      {
+        titleId: "CUSA00001_00",
+        name: "Jak II",
+        imageUrl: "https://image.api.playstation.com/jak2.png",
+        seconds: 952,
+        sessions: 1,
+      },
+      {
+        titleId: "CUSA00002_00",
+        name: "Jack N' Jill DX",
+        imageUrl: "https://image.api.playstation.com/jnj.png",
+        seconds: 970,
+        sessions: 1,
+      },
+    ]);
+
+    const makeRec = (
+      id: string,
+      name: string,
+      durationSeconds: number,
+      opts?: { isLikelyAutopop?: boolean; isReliable?: boolean }
+    ) => ({
+      npCommunicationId: id,
+      npServiceName: "trophy" as const,
+      name,
+      platform: "PS4",
+      trophyGroupId: "default" as const,
+      totalGroupTrophies: 30,
+      earnedGroupTrophies: 30,
+      missingTimestampCount: opts?.isReliable === false ? 2 : 0,
+      firstTrophyEarnedAt: "2020-01-01T12:00:00Z",
+      platinumEarnedAt: "2020-01-01T13:00:00Z",
+      lastTrophyEarnedAt: "2020-01-01T13:00:00Z",
+      durationSeconds,
+      spanToLastTrophySeconds: durationSeconds,
+      isReliable: opts?.isReliable ?? true,
+      isLikelyAutopop: opts?.isLikelyAutopop ?? false,
+      fetchedAt: "2026-12-20T22:00:00Z",
+    });
+
+    const platinumCache: PlatinumCacheFile = {
+      schemaVersion: 1,
+      onlineId: "J-Gates1",
+      accountId: "6705643528023865900",
+      trophyGroupId: "default",
+      updatedAt: "2026-12-20T22:00:00Z",
+      platinums: {
+        AUTOPOP: makeRec("AUTOPOP", "RE2 Autopop", 1, { isLikelyAutopop: true }),
+        UNRELIABLE: makeRec("UNRELIABLE", "Old PS3", 10, { isReliable: false }),
+        P6: makeRec("P6", "Jogo 6", 9000),
+        P2: makeRec("P2", "Jack N' Jill DX", 927),
+        P4: makeRec("P4", "Conan Exiles", 4530),
+        P1: makeRec("P1", "Jak II", 789),
+        P5: makeRec("P5", "Jak 3", 7953),
+        P3: makeRec("P3", "Midnight Deluxe", 3281),
+      },
+    };
+
+    const data = buildDashboardDataFromSnapshots([snap], { platinumCache });
+    assert.equal(data.fastestPlatinums.length, 5);
+    assert.deepEqual(
+      data.fastestPlatinums.map((p) => p.name),
+      ["Jak II", "Jack N' Jill DX", "Midnight Deluxe", "Conan Exiles", "Jak 3"]
+    );
+    assert.equal(data.fastestPlatinums[0].rank, 1);
+    assert.equal(data.fastestPlatinums[0].durationFormatted, "13m 09s");
+    assert.equal(
+      data.fastestPlatinums[0].imageUrl,
+      "https://image.api.playstation.com/jak2.png"
+    );
+    assert.equal(data.fastestPlatinums[1].durationFormatted, "15m 27s");
+  });
+
   it("carrega dados reais do diretório data/snapshots via loadDashboardData", async () => {
     const data = await loadDashboardData();
     assert.equal(data.onlineId, "J-Gates1");
@@ -525,5 +619,11 @@ describe("buildDashboardDataFromSnapshots", () => {
     assert.ok(data.allTrackedDaysDesc.length >= 1);
     assert.ok(data.vault.mostPlayedGames.length >= 1);
     assert.match(data.hero.headline, /^Ontem Jotinha jogou \d+ h$/);
+    assert.equal(data.fastestPlatinums.length, 5);
+    assert.equal(data.fastestPlatinums[0].name, "Jak II");
+    assert.equal(data.fastestPlatinums[0].durationFormatted, "13m 09s");
+    for (const plat of data.fastestPlatinums) {
+      assert.ok(plat.imageUrl, `Esperava imageUrl para ${plat.name}`);
+    }
   });
 });

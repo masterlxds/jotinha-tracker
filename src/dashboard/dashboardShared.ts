@@ -115,6 +115,19 @@ export interface DashboardVault {
   mostPlayedGames: DashboardVaultGame[];
 }
 
+export interface DashboardFastestPlatinum {
+  rank: number;
+  npCommunicationId: string;
+  name: string;
+  platform: string;
+  imageUrl?: string;
+  durationSeconds: number;
+  durationFormatted: string;
+  platinumEarnedAt: string | null;
+  platinumDateFormatted: string | null;
+  earnedTrophiesCount: number;
+}
+
 export interface RssPreviewItem {
   date: string;
   pubDateFormatted: string;
@@ -134,6 +147,7 @@ export interface DashboardData {
   allTrackedDaysDesc: DashboardDay[];
   personalRecord: DashboardPersonalRecord | null;
   vault: DashboardVault;
+  fastestPlatinums: DashboardFastestPlatinum[];
   rssPreviewItems: RssPreviewItem[];
 }
 
@@ -165,6 +179,29 @@ export function formatDurationPt(totalSeconds: number): string {
     return `${minutes}m`;
   }
   return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+}
+
+export function formatPlatinumSpeedPt(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) {
+    return "0s";
+  }
+  const s = Math.round(totalSeconds);
+  if (s < 60) {
+    return `${s}s`;
+  }
+  if (s < 3600) {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}m ${String(secs).padStart(2, "0")}s`;
+  }
+  if (s < 86400) {
+    const hours = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    return `${hours}h ${String(mins).padStart(2, "0")}m`;
+  }
+  const days = Math.floor(s / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
 }
 
 export function computeChairThermometer(daySeconds: number): ChairThermometerState {

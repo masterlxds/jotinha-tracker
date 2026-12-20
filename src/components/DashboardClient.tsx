@@ -933,6 +933,80 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
         </article>
       </section>
 
+      {/* 5.5. PLATINAS MAIS RÁPIDAS (TOP 5 SEM AUTO-POP + JOTA-FLASH) */}
+      {data.fastestPlatinums.length > 0 ? (
+        <section
+          className="fastest-card"
+          aria-label="Top 5 platinas mais rápidas sem auto-pop"
+        >
+          <div className="fastest-speedlines" aria-hidden="true" />
+          <div className="fastest-layout">
+            <div className="fastest-hero-stage">
+              <div className="fastest-aura" aria-hidden="true" />
+              <img
+                src="/api/banner/flash"
+                alt="Jotinha em modo Flash"
+                className="fastest-flash-img"
+              />
+            </div>
+
+            <div className="fastest-content">
+              <div className="fastest-head">
+                <div className="fastest-title-group">
+                  <h3 className="fastest-title">⚡ PLATINAS MAIS RÁPIDAS</h3>
+                  <span className="fastest-sub">
+                    Intervalo do 1º troféu até a platina
+                  </span>
+                </div>
+                <span className="fastest-badge mono">TOP 5 · SEM AUTO-POP</span>
+              </div>
+
+              <ol className="fastest-list">
+                {data.fastestPlatinums.map((plat) => (
+                  <li
+                    key={plat.npCommunicationId}
+                    className={`fastest-row${plat.rank === 1 ? " is-first" : ""}`}
+                  >
+                    <span
+                      className={`fastest-rank mono rank-${plat.rank}`}
+                      aria-label={`Posição ${plat.rank}`}
+                    >
+                      #{plat.rank}
+                    </span>
+
+                    <GameThumb
+                      className="fastest-game-icon"
+                      src={plat.imageUrl}
+                      alt={plat.name}
+                      fallbackBg={
+                        plat.rank === 1
+                          ? "linear-gradient(135deg, #dc2626, #f59e0b)"
+                          : "#4c1d95"
+                      }
+                    />
+
+                    <div className="fastest-game-meta">
+                      <div className="fastest-game-name">{plat.name}</div>
+                      <div className="fastest-game-sub mono">
+                        {plat.platform} · {plat.earnedTrophiesCount} troféus
+                        {plat.platinumDateFormatted
+                          ? ` · ${plat.platinumDateFormatted}`
+                          : ""}
+                      </div>
+                    </div>
+
+                    <span className="fastest-time-pill tabular">
+                      {plat.rank === 1 ? "⚡ " : ""}
+                      {plat.durationFormatted}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {/* 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS METER */}
       <section className="bottom-grid" aria-label="Indicadores de sessão e bem-estar">
         {/* Left: Termômetro de Cadeira Gamer */}

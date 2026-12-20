@@ -1,16 +1,19 @@
 import path from "node:path";
 import { buildActivityReport } from "../report/diff.js";
-import { FileSnapshotStore } from "../storage/fileStore.js";
+import { FileSnapshotStore, loadPlatinumCache } from "../storage/fileStore.js";
 import type {
   DailyActivity,
   GameSnapshot,
+  PlatinumCacheFile,
   PlayerDailySnapshot,
   TrophyTitleSnapshot,
 } from "../storage/types.js";
 import {
   formatDurationPt,
+  formatPlatinumSpeedPt,
   type DashboardData,
   type DashboardDay,
+  type DashboardFastestPlatinum,
   type DashboardGameEntry,
   type DashboardHero,
   type DashboardPersonalRecord,
@@ -27,9 +30,11 @@ export {
   computeChairThermometer,
   computeTouchGrass,
   formatDurationPt,
+  formatPlatinumSpeedPt,
   type ChairThermometerState,
   type DashboardData,
   type DashboardDay,
+  type DashboardFastestPlatinum,
   type DashboardGameEntry,
   type DashboardHero,
   type DashboardPersonalRecord,
@@ -623,9 +628,62 @@ function applyPreviewMood(
   };
 }
 
+function formatIsoTimestampDatePt(isoStr: string | null): string | null {
+  if (!isoStr) return null;
+  const parsed = new Date(isoStr);
+  if (Number.isNaN(parsed.getTime())) return null;
+  // Converte para BRT (UTC-3) para consistência com o dashboard
+  const brt = new Date(parsed.getTime() - 3 * 3600 * 1000);
+  const dd = String(brt.getUTCDate()).padStart(2, "0");
+  const mm = String(brt.getUTCMonth() + 1).padStart(2, "0");
+  const yyyy = brt.getUTCFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function buildFastestPlatinums(
+  platinumCache: PlatinumCacheFile | null | undefined,
+  gameImageMap: Map<string, string>,
+  limit = 5
+): DashboardFastestPlatinum[] {
+  if (!platinumCache) return [];
+
+  const eligible = Object.values(platinumCache.platinums)
+    .filter(
+      (rec) =>
+        rec.isReliable &&
+        !rec.isLikelyAutopop &&
+        typeof rec.durationSeconds === "number" &&
+        Number.isFinite(rec.durationSeconds)
+    )
+    .sort((a, b) => {
+      const diff = (a.durationSeconds as number) - (b.durationSeconds as number);
+      if (diff !== 0) return diff;
+      return a.name.localeCompare(b.name);
+    });
+
+  return eligible.slice(0, limit).map((rec, idx) => {
+    const durationSeconds = rec.durationSeconds as number;
+    const resolvedImage =
+      rec.iconUrl || gameImageMap.get(normalizeTitleName(rec.name));
+
+    return {
+      rank: idx + 1,
+      npCommunicationId: rec.npCommunicationId,
+      name: rec.name,
+      platform: rec.platform,
+      imageUrl: resolvedImage,
+      durationSeconds,
+      durationFormatted: formatPlatinumSpeedPt(durationSeconds),
+      platinumEarnedAt: rec.platinumEarnedAt,
+      platinumDateFormatted: formatIsoTimestampDatePt(rec.platinumEarnedAt),
+      earnedTrophiesCount: rec.earnedGroupTrophies,
+    };
+  });
+}
+
 export function buildDashboardDataFromSnapshots(
   rawSnapshots: PlayerDailySnapshot[],
-  options?: { previewMood?: MoodKey }
+  options?: { previewMood?: MoodKey; platinumCache?: PlatinumCacheFile | null }
 ): DashboardData {
   if (rawSnapshots.length === 0) {
     throw new Error(
@@ -659,6 +717,11 @@ export function buildDashboardDataFromSnapshots(
   const fallbackAnchorDate = addDaysUtc(latestSnapshot.date, -1);
   const weeks = buildWeeks(trackedDaysAsc, fallbackAnchorDate);
   const personalRecord = buildPersonalRecord(allTrackedDaysDesc);
+  const fastestPlatinums = buildFastestPlatinums(
+    options?.platinumCache,
+    gameImageMap,
+    5
+  );
   const rssPreviewItems = buildRssPreviewItems(allTrackedDaysDesc);
 
   let hero: DashboardHero;
@@ -703,6 +766,7 @@ export function buildDashboardDataFromSnapshots(
     allTrackedDaysDesc,
     personalRecord,
     vault,
+    fastestPlatinums,
     rssPreviewItems,
   };
 }
@@ -710,10 +774,13 @@ export function buildDashboardDataFromSnapshots(
 export async function loadDashboardData(options?: {
   player?: string;
   snapshotsDir?: string;
+  platinumsDir?: string;
   previewMood?: MoodKey;
 }): Promise<DashboardData> {
   const snapshotsDir =
     options?.snapshotsDir ?? path.join(process.cwd(), "data", "snapshots");
+  const platinumsDir =
+    options?.platinumsDir ?? path.join(process.cwd(), "data", "platinums");
   const store = new FileSnapshotStore(snapshotsDir);
 
   let player = options?.player?.trim() || process.env.PSN_ONLINE_ID?.trim();
@@ -735,7 +802,10 @@ export async function loadDashboardData(options?: {
     );
   }
 
+  const platinumCache = await loadPlatinumCache(player, platinumsDir);
+
   return buildDashboardDataFromSnapshots(snapshots, {
     previewMood: options?.previewMood,
+    platinumCache,
   });
 }

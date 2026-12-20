@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { PlayerDailySnapshot } from "./types.js";
+import type { PlatinumCacheFile, PlayerDailySnapshot } from "./types.js";
 
 const DATE_FILE_REGEX = /^(\d{4}-\d{2}-\d{2})\.json$/;
 
@@ -65,5 +65,21 @@ export class FileSnapshotStore {
       }
       throw error;
     }
+  }
+}
+
+export async function loadPlatinumCache(
+  onlineId: string,
+  platinumsDir: string = path.resolve("data/platinums")
+): Promise<PlatinumCacheFile | null> {
+  const filePath = path.join(platinumsDir, `${sanitizeOnlineIdForPath(onlineId)}.json`);
+  try {
+    const raw = await fs.readFile(filePath, "utf8");
+    return JSON.parse(raw) as PlatinumCacheFile;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
+    throw error;
   }
 }

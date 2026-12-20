@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingIncludes: {
-    "/**": ["./assets/**/*", "./data/snapshots/**/*"],
+    "/**": ["./assets/**/*", "./data/snapshots/**/*", "./data/platinums/**/*"],
   },
   images: {
     remotePatterns: [
