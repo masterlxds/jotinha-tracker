@@ -43,6 +43,7 @@ export async function fetchPlayerTrophies(
         npServiceName: item.npServiceName,
         name: item.trophyTitleName,
         platform: String(item.trophyTitlePlatform),
+        iconUrl: item.trophyTitleIconUrl || undefined,
         progress: item.progress,
         definedTrophies: {
           bronze: item.definedTrophies.bronze,

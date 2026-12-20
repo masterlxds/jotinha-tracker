@@ -1,0 +1,1038 @@
+"use client";
+
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  computeChairThermometer,
+  computeTouchGrass,
+  formatDurationPt,
+  type DashboardData,
+  type DashboardDay,
+  type MoodKey,
+} from "../dashboard/dashboardShared.js";
+import {
+  PLATINUM_MESSAGES,
+  formatPlatinumMessage,
+} from "../dashboard/platinumMessages.js";
+
+interface GamePaletteEntry {
+  gradient: string;
+  border: string;
+  swatch: string;
+  fallbackBg: string;
+}
+
+const GAME_PALETTE: readonly GamePaletteEntry[] = [
+  {
+    gradient: "linear-gradient(180deg, #ff2a85 0%, #a855f7 100%)",
+    border: "#ff2a85",
+    swatch: "#ff2a85",
+    fallbackBg: "#be185d",
+  },
+  {
+    gradient: "linear-gradient(180deg, #22d3ee 0%, #2563eb 100%)",
+    border: "#22d3ee",
+    swatch: "#22d3ee",
+    fallbackBg: "#1d4ed8",
+  },
+  {
+    gradient: "linear-gradient(180deg, #facc15 0%, #f97316 100%)",
+    border: "#facc15",
+    swatch: "#f97316",
+    fallbackBg: "#c2410c",
+  },
+  {
+    gradient: "linear-gradient(180deg, #fde047 0%, #ec4899 100%)",
+    border: "#fbbf24",
+    swatch: "#fbbf24",
+    fallbackBg: "#b45309",
+  },
+  {
+    gradient: "linear-gradient(180deg, #34d399 0%, #06b6d4 100%)",
+    border: "#34d399",
+    swatch: "#10b981",
+    fallbackBg: "#047857",
+  },
+  {
+    gradient: "linear-gradient(180deg, #c084fc 0%, #6d28d9 100%)",
+    border: "#c084fc",
+    swatch: "#a855f7",
+    fallbackBg: "#6d28d9",
+  },
+];
+
+const MOOD_EMOJI: Record<MoodKey, string> = {
+  chill: "☀️",
+  grind: "🌴",
+  marathon: "🌙",
+  plat: "🏆",
+};
+
+const NORMAL_MODE_COMMENTS: Record<MoodKey, string> = {
+  chill:
+    "Ritmo leve em Leonida — só uma voltinha estratégica pra soltar o controle antes de esfriar o café.",
+  grind:
+    "Foco total no sofá: 14 IAs concordam que 'só mais uma missão' virou expediente completo.",
+  marathon:
+    "Modo madrugada lendária ativado! Até os NPCs de Vice City foram dormir antes do Jotinha.",
+  plat: "Dia dourado na PSN — troféu de platina garantido no cofre!",
+};
+
+const CHAIR_TIER_STYLES: Record<
+  "cold" | "warm" | "hot" | "critical",
+  { numColor: string; fillGrad: string; glow: string }
+> = {
+  cold: {
+    numColor: "#22d3ee",
+    fillGrad: "linear-gradient(90deg, #06b6d4 0%, #10b981 100%)",
+    glow: "0 0 10px rgba(34, 211, 238, 0.5)",
+  },
+  warm: {
+    numColor: "#facc15",
+    fillGrad: "linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)",
+    glow: "0 0 10px rgba(251, 191, 36, 0.55)",
+  },
+  hot: {
+    numColor: "#fb923c",
+    fillGrad: "linear-gradient(90deg, #f97316 0%, #ec4899 100%)",
+    glow: "0 0 10px rgba(249, 115, 22, 0.65)",
+  },
+  critical: {
+    numColor: "#ff2a85",
+    fillGrad: "linear-gradient(90deg, #f97316 0%, #ff2a85 55%, #facc15 100%)",
+    glow: "0 0 12px rgba(255, 42, 133, 0.75)",
+  },
+};
+
+function formatIntPt(value: number): string {
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function getGameInitials(name: string): string {
+  const cleaned = name
+    .replace(/[®™:–—-]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (cleaned.length === 0) return "PSN";
+  if (cleaned.length === 1) return cleaned[0].slice(0, 3).toUpperCase();
+  return cleaned
+    .slice(0, 3)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+}
+
+function pickDefaultDayIndex(days: DashboardDay[], preferredDate?: string): number {
+  if (days.length === 0) return 0;
+  if (preferredDate) {
+    const exactIdx = days.findIndex((d) => d.date === preferredDate);
+    if (exactIdx !== -1) return exactIdx;
+  }
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i].isTracked && days[i].totalDeltaSeconds > 0) return i;
+  }
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i].isTracked) return i;
+  }
+  return days.length - 1;
+}
+
+function renderHeroHeadline(headline: string, roundedHours: number) {
+  const token = `${roundedHours} h`;
+  const idx = headline.lastIndexOf(token);
+  if (idx === -1) return headline;
+  return (
+    <>
+      {headline.slice(0, idx)}
+      <span className="hr-num">{token}</span>
+      {headline.slice(idx + token.length)}
+    </>
+  );
+}
+
+function GameThumb({
+  src,
+  alt,
+  className,
+  fallbackBg = "#6d28d9",
+  style,
+}: {
+  src?: string;
+  alt: string;
+  className: string;
+  fallbackBg?: string;
+  style?: CSSProperties;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <span
+        className={`${className} icon-fallback`}
+        style={{ background: fallbackBg, ...style }}
+        aria-label={alt}
+      >
+        {getGameInitials(alt)}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      className={className}
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      style={style}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export default function DashboardClient({ data }: { data: DashboardData }) {
+  const [rssOpen, setRssOpen] = useState(false);
+  const [rssUrl, setRssUrl] = useState("/rss.xml");
+  const [copiedRss, setCopiedRss] = useState(false);
+
+  const [platMsgIndex, setPlatMsgIndex] = useState<number>(
+    data.hero.platinumGain?.initialMessageIndex ?? 0
+  );
+
+  const initialWeekIdx = Math.max(0, data.weeks.length - 1);
+  const [currentWeekIdx, setCurrentWeekIdx] = useState<number>(initialWeekIdx);
+
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(() => {
+    const wk = data.weeks[initialWeekIdx];
+    return wk ? pickDefaultDayIndex(wk.days, data.hero.date) : 0;
+  });
+
+  // null on initial load -> Chair Thermometer reflects data.hero.totalDeltaSeconds
+  // set when user clicks any bar in Boletim Semanal or navigates weeks
+  const [inspectedDay, setInspectedDay] = useState<DashboardDay | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      setRssUrl(`${window.location.origin}/rss.xml`);
+    }
+  }, []);
+
+  useEffect(() => {
+    setPlatMsgIndex(data.hero.platinumGain?.initialMessageIndex ?? 0);
+  }, [data.hero.platinumGain?.initialMessageIndex, data.hero.mood]);
+
+  const currentWeek = data.weeks[currentWeekIdx] ?? null;
+  const selectedDay: DashboardDay | null =
+    currentWeek?.days[selectedDayIdx] ?? currentWeek?.days[0] ?? null;
+
+  // Deterministic per-game palette map for the current week
+  const weekGamePalette = useMemo(() => {
+    const map = new Map<string, GamePaletteEntry>();
+    if (!currentWeek) return map;
+    let cursor = 0;
+    for (const day of currentWeek.days) {
+      for (const game of day.games) {
+        if (!map.has(game.titleId)) {
+          map.set(game.titleId, GAME_PALETTE[cursor % GAME_PALETTE.length]);
+          cursor += 1;
+        }
+      }
+    }
+    return map;
+  }, [currentWeek]);
+
+  const getPaletteForGame = (titleId: string, fallbackIdx = 0): GamePaletteEntry =>
+    weekGamePalette.get(titleId) ?? GAME_PALETTE[fallbackIdx % GAME_PALETTE.length];
+
+  const handleCopyRss = () => {
+    const markCopied = () => {
+      setCopiedRss(true);
+      window.setTimeout(() => setCopiedRss(false), 1800);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(rssUrl).then(markCopied, markCopied);
+      } else {
+        markCopied();
+      }
+    } catch {
+      markCopied();
+    }
+  };
+
+  const handleShufflePlatinum = () => {
+    if (PLATINUM_MESSAGES.length <= 1) return;
+    let nextIdx = Math.floor(Math.random() * PLATINUM_MESSAGES.length);
+    if (nextIdx === platMsgIndex) {
+      nextIdx = (nextIdx + 1) % PLATINUM_MESSAGES.length;
+    }
+    setPlatMsgIndex(nextIdx);
+  };
+
+  const handleSelectWeek = (nextWeekIdx: number) => {
+    const wk = data.weeks[nextWeekIdx];
+    if (!wk) return;
+    const nextDayIdx = pickDefaultDayIndex(wk.days);
+    setCurrentWeekIdx(nextWeekIdx);
+    setSelectedDayIdx(nextDayIdx);
+    setInspectedDay(wk.days[nextDayIdx] ?? null);
+  };
+
+  const handleSelectDay = (dayIdx: number, day: DashboardDay) => {
+    setSelectedDayIdx(dayIdx);
+    setInspectedDay(day);
+  };
+
+  // Chair Thermometer (starts with hero day, updates dynamically on bar click)
+  const chairSeconds = inspectedDay
+    ? inspectedDay.totalDeltaSeconds
+    : data.hero.totalDeltaSeconds;
+  const chair = computeChairThermometer(chairSeconds);
+  const chairStyle = CHAIR_TIER_STYLES[chair.tier];
+  const chairRefLabel = inspectedDay
+    ? `${inspectedDay.dayOfWeekShort} ${inspectedDay.dayMonth} · ${formatDurationPt(chairSeconds)}`
+    : `Dia: ${formatDurationPt(chairSeconds)}`;
+
+  // Touch Grass Meter (driven by current week total)
+  const weekTotalSeconds = currentWeek?.totalWeekSeconds ?? 0;
+  const touchGrass = computeTouchGrass(weekTotalSeconds);
+  const grassBorderColor =
+    touchGrass.pct <= 39 ? "#ff2a85" : touchGrass.pct <= 59 ? "#fbbf24" : "#10b981";
+
+  // Weekly chart scale labels
+  const maxScaleHours = Math.max(1, currentWeek?.maxScaleHours ?? 6);
+  const midScaleHours = maxScaleHours / 2;
+  const midScaleLabel =
+    midScaleHours % 1 === 0
+      ? `${midScaleHours}h`
+      : `${midScaleHours.toFixed(1).replace(".", ",")}h`;
+
+  const activeDaysCount = currentWeek?.activeDaysCount ?? 0;
+  const activeDaysLabel =
+    activeDaysCount === 1 ? "1 dia ativo" : `${activeDaysCount} dias ativos`;
+
+  const heroPlat = data.hero.platinumGain;
+  const heroPrimaryGame = data.hero.primaryGame;
+  const normalComment =
+    data.hero.totalDeltaSeconds <= 0
+      ? "Dia de descanso merecido — controle recarregando na base para a próxima sessão."
+      : NORMAL_MODE_COMMENTS[data.hero.mood];
+
+  const rssPreview = data.rssPreviewItems.slice(0, 2);
+
+  return (
+    <div className="app">
+      {/* 1. HEADER BENTO */}
+      <header className="bento-card header-card">
+        <div className="deco-stripes" aria-hidden="true">
+          <span className="s-cyan" />
+          <span className="s-purple" />
+          <span className="s-pink" />
+          <span className="s-gold" />
+        </div>
+        <div className="header-top">
+          <div className="brand-group">
+            <h1 className="brand-title">JOTINHA TRACKER</h1>
+            <div className="brand-sub">
+              <span>
+                Monitoramento diário de gameplay PSN em clima Art-Deco de Leonida ·{" "}
+                <span className="mono">ID {data.accountId}</span>
+              </span>
+            </div>
+          </div>
+          <div className="header-pills">
+            <span className="pill pill-ai">🤖 Curado por 14 IAs em consenso</span>
+            <span className="pill pill-psn">
+              {data.onlineId} · Lv. {formatIntPt(data.vault.trophyLevel)}
+            </span>
+            <button
+              type="button"
+              id="rssToggleBtn"
+              className="pill rss-btn"
+              aria-expanded={rssOpen}
+              aria-controls="rssDrawer"
+              onClick={() => setRssOpen((prev) => !prev)}
+            >
+              📡 Feed RSS
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Collapsible RSS Drawer */}
+      <section
+        id="rssDrawer"
+        className="bento-card rss-drawer"
+        hidden={!rssOpen}
+        aria-label="Assinatura Feed RSS"
+      >
+        <div className="rss-head">
+          <span className="rss-title">
+            📡 Feed RSS Oficial — <span className="mono">{data.onlineId}</span>
+          </span>
+          <span className="rss-badge">RSS 2.0 + Atom · Autodiscovery</span>
+        </div>
+        <div className="rss-endpoint">
+          <span className="rss-url mono">{rssUrl}</span>
+          <div className="rss-actions">
+            <button
+              type="button"
+              id="rssCopyBtn"
+              className="rss-copy-btn"
+              onClick={handleCopyRss}
+            >
+              {copiedRss ? "✅ Copiado!" : "📋 Copiar URL"}
+            </button>
+            <a
+              href="/rss.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rss-open-link"
+            >
+              ↗ Abrir XML
+            </a>
+          </div>
+        </div>
+        {rssPreview.length > 0 ? (
+          <div className="rss-items">
+            {rssPreview.map((item) => (
+              <article key={item.date} className="rss-item">
+                <span className="rss-item-meta mono">{item.pubDateFormatted}</span>
+                <span className="rss-item-title">{item.title}</span>
+                <span className="rss-item-desc">{item.summary}</span>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rss-item">
+            <span className="rss-item-desc">
+              Assim que houver sessões diárias registradas, os resumos aparecerão automaticamente aqui e no arquivo XML.
+            </span>
+          </div>
+        )}
+      </section>
+
+      {/* 2. HERO BANNER & PLATINUM CARD */}
+      <section
+        id="heroCard"
+        className="bento-card hero-card"
+        data-state={data.hero.mood}
+        aria-label="Resumo diário do Jotinha"
+      >
+        <div className="hero-grid">
+          <div className="banner-frame">
+            <img
+              className="banner-photo"
+              src={data.hero.bannerUrl}
+              alt={data.hero.moodLabel}
+            />
+          </div>
+
+          <div className="hero-info">
+            <div className="hero-headline-block">
+              <span id="heroMoodChip" className="hero-mood-chip">
+                {MOOD_EMOJI[data.hero.mood]} {data.hero.moodLabel}
+              </span>
+              <h2 id="heroHeadline" className="hero-headline">
+                {renderHeroHeadline(data.hero.headline, data.hero.roundedHours)}
+              </h2>
+              <div id="heroMeta" className="hero-exact-meta">
+                {data.hero.subtitle || `${data.hero.durationFormatted} jogados`}
+              </div>
+            </div>
+
+            {heroPlat ? (
+              <div id="platCard" className="plat-card">
+                <GameThumb
+                  className="plat-icon"
+                  src={heroPlat.imageUrl}
+                  alt={heroPlat.name}
+                  fallbackBg="#b45309"
+                />
+                <div className="plat-copy">
+                  <div className="plat-kicker-row">
+                    <span id="platKicker" className="plat-kicker">
+                      ★ PLATINA #{heroPlat.platinumNumber} · {heroPlat.name} (100%)
+                    </span>
+                    <button
+                      type="button"
+                      id="platShuffleBtn"
+                      className="plat-shuffle-btn"
+                      title="Sortear outra frase de platina"
+                      aria-label="Sortear outra frase de celebração"
+                      onClick={handleShufflePlatinum}
+                    >
+                      🎲
+                    </button>
+                  </div>
+                  <p id="platMsg" className="plat-msg">
+                    {formatPlatinumMessage(
+                      platMsgIndex,
+                      heroPlat.name,
+                      heroPlat.platinumNumber
+                    )}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div id="platCard" className="plat-card normal-mode">
+                <GameThumb
+                  className="plat-icon"
+                  src={heroPrimaryGame?.imageUrl}
+                  alt={heroPrimaryGame?.name ?? data.onlineId}
+                  fallbackBg="#4c1d95"
+                />
+                <div className="plat-copy">
+                  <div className="plat-kicker-row">
+                    <span id="platKicker" className="plat-kicker">
+                      {data.isBaselineOnly
+                        ? "Primeiro snapshot capturado"
+                        : heroPrimaryGame
+                          ? `${heroPrimaryGame.name} · ${heroPrimaryGame.platformLabel}`
+                          : data.hero.moodLabel}
+                    </span>
+                  </div>
+                  <p id="platMsg" className="plat-msg">
+                    {data.isBaselineOnly
+                      ? "Base inicial registrada com sucesso! As comparações diárias de tempo jogado e troféus começam no próximo dia."
+                      : normalComment}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="hero-mini-stats">
+              <div className="mini-stat">
+                <span className="mini-stat-label">Platinas</span>
+                <span className="mini-stat-val">
+                  {formatIntPt(data.vault.trophies.platinum)} 🏆
+                </span>
+              </div>
+              <div className="mini-stat">
+                <span className="mini-stat-label">Troféus</span>
+                <span className="mini-stat-val">
+                  {formatIntPt(data.vault.trophies.total)}
+                </span>
+              </div>
+              <div className="mini-stat">
+                <span className="mini-stat-label">Biblioteca</span>
+                <span className="mini-stat-val">
+                  {formatIntPt(data.vault.totalLibraryGames)} jogos
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {data.isPreviewMode ? (
+          <nav
+            className="switcher-row"
+            aria-label="Troca rápida de visualização"
+          >
+            <a
+              href="/?preview=chill"
+              className={`state-btn${data.hero.mood === "chill" ? " active" : ""}`}
+              data-target="chill"
+            >
+              ☀️ Jogatina Tranquila
+            </a>
+            <a
+              href="/?preview=grind"
+              className={`state-btn${data.hero.mood === "grind" ? " active" : ""}`}
+              data-target="grind"
+            >
+              🌴 Grind
+            </a>
+            <a
+              href="/?preview=marathon"
+              className={`state-btn${data.hero.mood === "marathon" ? " active" : ""}`}
+              data-target="marathon"
+            >
+              🌙 Maratona
+            </a>
+            <a
+              href="/?preview=plat"
+              className={`state-btn${data.hero.mood === "plat" ? " active" : ""}`}
+              data-target="plat"
+            >
+              🏆 Parabéns pela platina
+            </a>
+            <a href="/" className="state-btn state-reset">
+              ↩ Voltar
+            </a>
+          </nav>
+        ) : null}
+      </section>
+
+      {/* 3. BOLETIM SEMANAL */}
+      <section className="weekly-card" aria-label="Boletim semanal de horas jogadas">
+        <div className="section-head">
+          <div className="section-title-group">
+            <h3 className="section-title">📊 BOLETIM SEMANAL</h3>
+            <span id="weekTotalBadge" className="chip-total mono">
+              {formatDurationPt(weekTotalSeconds)} · {activeDaysLabel}
+            </span>
+          </div>
+          <div className="week-nav">
+            <button
+              type="button"
+              id="prevWeekBtn"
+              className="nav-btn"
+              aria-label="Semana anterior"
+              disabled={currentWeekIdx <= 0}
+              onClick={() => handleSelectWeek(currentWeekIdx - 1)}
+            >
+              ◀
+            </button>
+            <span id="weekRangeLabel" className="week-range-label mono">
+              {currentWeek?.rangeLabel ?? "Sem semana registrada"}
+            </span>
+            <button
+              type="button"
+              id="nextWeekBtn"
+              className="nav-btn"
+              aria-label="Próxima semana"
+              disabled={currentWeekIdx >= data.weeks.length - 1}
+              onClick={() => handleSelectWeek(currentWeekIdx + 1)}
+            >
+              ▶
+            </button>
+          </div>
+        </div>
+
+        <div className="chart-stage">
+          <div className="chart-grid-guides" aria-hidden="true">
+            <div className="chart-grid-line">
+              <span id="gridTopLabel" className="mono">
+                {maxScaleHours}h
+              </span>
+            </div>
+            <div className="chart-grid-line">
+              <span id="gridMidLabel" className="mono">
+                {midScaleLabel}
+              </span>
+            </div>
+            <div className="chart-grid-line">
+              <span className="mono">0h</span>
+            </div>
+          </div>
+
+          <div id="chartBars" className="chart-bars">
+            {(currentWeek?.days ?? []).map((day, di) => {
+              const isZero =
+                !day.isTracked ||
+                day.totalDeltaSeconds <= 0 ||
+                day.games.length === 0;
+              const isMulti = !isZero && day.games.length >= 2;
+              const isSelected = di === selectedDayIdx;
+              const visibleGames = day.games.slice(0, 3);
+              const barHeightPx = isZero
+                ? 5
+                : Math.max(18, Math.round((day.roundedHours / maxScaleHours) * 122));
+
+              return (
+                <button
+                  key={day.date}
+                  type="button"
+                  className={`bar-col${isZero ? " is-zero" : ""}${
+                    day.hasPlatinum ? " is-plat" : ""
+                  }${isSelected ? " selected" : ""}`}
+                  aria-label={`${day.dayOfWeekShort} ${day.dayMonth}: ${day.roundedHours} horas`}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectDay(di, day)}
+                >
+                  <div className="bar-crown">
+                    {!isZero ? (
+                      <div className={`icon-cluster${isMulti ? " is-multi" : ""}`}>
+                        {visibleGames.map((game, gi) => {
+                          const palette = getPaletteForGame(game.titleId, gi);
+                          return (
+                            <GameThumb
+                              key={`${day.date}-${game.titleId}`}
+                              className="bar-game-icon"
+                              src={game.imageUrl}
+                              alt={game.name}
+                              fallbackBg={palette.fallbackBg}
+                              style={{
+                                borderColor:
+                                  day.hasPlatinum && !isMulti
+                                    ? "#facc15"
+                                    : palette.border,
+                                zIndex: visibleGames.length - gi,
+                              }}
+                            />
+                          );
+                        })}
+                        {day.games.length > 3 ? (
+                          <span className="icon-more-badge">
+                            +{day.games.length - 3}
+                          </span>
+                        ) : null}
+                        {day.hasPlatinum ? (
+                          <span className="plat-mini-badge" aria-hidden="true">
+                            🏆
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <span className="bar-hours tabular">{day.roundedHours}h</span>
+                  </div>
+
+                  <div className="bar-rect" style={{ height: `${barHeightPx}px` }}>
+                    {!isZero
+                      ? day.games.map((game, si) => {
+                          const palette = getPaletteForGame(game.titleId, si);
+                          return (
+                            <div
+                              key={`${day.date}-seg-${game.titleId}`}
+                              className="bar-segment"
+                              style={{
+                                flex: `${Math.max(1, game.deltaSeconds)} 1 0%`,
+                                background: palette.gradient,
+                              }}
+                            />
+                          );
+                        })
+                      : null}
+                  </div>
+
+                  <div className="bar-day-labels">
+                    <span className="bar-dow">{day.dayOfWeekShort}</span>
+                    <span className="bar-date mono">{day.dayMonth}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div id="dayDossier" className="day-dossier" aria-live="polite">
+          {selectedDay ? (
+            selectedDay.totalDeltaSeconds > 0 && selectedDay.games.length > 0 ? (
+              <>
+                <div className="dossier-top">
+                  <div className="dossier-heading">
+                    <span className="dossier-kicker mono">
+                      {selectedDay.dayOfWeekShort} {selectedDay.dayMonth} ·{" "}
+                      {selectedDay.games.length === 1
+                        ? "1 jogo"
+                        : `${selectedDay.games.length} jogos`}
+                    </span>
+                    {selectedDay.hasPlatinum ? (
+                      <span className="dossier-plat-chip">🏆 Dia de Platina</span>
+                    ) : null}
+                  </div>
+                  <span className="dossier-total-pill mono">
+                    Total: {formatDurationPt(selectedDay.totalDeltaSeconds)} ·{" "}
+                    {selectedDay.roundedHours} h
+                  </span>
+                </div>
+                <div className="dossier-chips">
+                  {selectedDay.games.map((game, idx) => {
+                    const palette = getPaletteForGame(game.titleId, idx);
+                    return (
+                      <div key={game.titleId} className="game-chip">
+                        <GameThumb
+                          className="game-chip-icon"
+                          src={game.imageUrl}
+                          alt={game.name}
+                          fallbackBg={palette.fallbackBg}
+                        />
+                        <span
+                          className="game-chip-dot"
+                          style={{ background: palette.swatch }}
+                        />
+                        <span className="game-chip-name">{game.name}</span>
+                        <span className="game-chip-time mono">
+                          {formatDurationPt(game.deltaSeconds)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="dossier-top">
+                  <div className="dossier-heading">
+                    <span className="dossier-kicker mono">
+                      {selectedDay.dayOfWeekShort} {selectedDay.dayMonth} ·{" "}
+                      {selectedDay.isTracked ? "Descanso" : "Sem registro"}
+                    </span>
+                  </div>
+                  <span className="dossier-total-pill mono">Total: 0h 00m · 0 h</span>
+                </div>
+                <div className="dossier-zero">
+                  🛋️{" "}
+                  {selectedDay.isTracked
+                    ? "Sem sessões registradas neste dia — controle recarregando na base."
+                    : "Ainda não há snapshot capturado para este dia."}
+                </div>
+              </>
+            )
+          ) : (
+            <div className="dossier-zero">
+              🛋️ Selecione um dia no gráfico para ver os jogos registrados.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4 & 5. MIDDLE 2-COLUMN GRID: RECORDE PESSOAL + COFRE PSN */}
+      <section className="middle-grid" aria-label="Recorde pessoal e cofre PSN">
+        {/* Left: Wanted Poster */}
+        <article className="wanted-poster">
+          <div className="poster-ribbon">
+            <span className="poster-tag">PROCURADO</span>
+            <span className="poster-subtag mono">VIVO OU NO DUALSENSE</span>
+          </div>
+
+          <h3 className="poster-title">RECORDE PESSOAL</h3>
+
+          {data.personalRecord ? (
+            <div className="poster-body">
+              <div className="poster-cover-wrap">
+                <GameThumb
+                  className="poster-cover"
+                  src={data.personalRecord.primaryGameImageUrl}
+                  alt={`Capa ${data.personalRecord.primaryGameName}`}
+                  fallbackBg="linear-gradient(135deg,#ff2a85,#6d28d9)"
+                />
+                <span className="poster-star-sticker">★ TOP 1</span>
+              </div>
+
+              <div className="poster-stats">
+                <div className="poster-record-row">
+                  <span className="poster-time tabular">
+                    {data.personalRecord.durationFormatted}
+                  </span>
+                  <span className="poster-hr-badge mono">
+                    {data.personalRecord.roundedHours} h
+                  </span>
+                </div>
+                <div className="poster-game">
+                  {data.personalRecord.primaryGameName}
+                  {data.personalRecord.extraGamesCount > 0
+                    ? ` (+${data.personalRecord.extraGamesCount})`
+                    : ""}
+                </div>
+                <div className="poster-meta mono">
+                  {data.personalRecord.formattedDate} ·{" "}
+                  {data.personalRecord.dayOfWeekShort} ·{" "}
+                  {data.personalRecord.primaryGamePlatform}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="poster-body">
+              <div className="poster-stats">
+                <div className="poster-game">Cartaz aguardando o primeiro recorde</div>
+                <div className="poster-meta">
+                  Assim que houver sessões diárias registradas, o maior dia de gameplay aparece em destaque aqui.
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="poster-reward">
+            <strong>Recompensa:</strong> 1 copo de água e descanso no pulso.
+          </div>
+        </article>
+
+        {/* Right: Cofre PSN */}
+        <article className="vault-card">
+          <div className="vault-head">
+            <h3 className="vault-title">🏆 COFRE PSN DE JAILSON</h3>
+            <span className="vault-games-pill mono">
+              {formatIntPt(data.vault.totalLibraryGames)} jogos
+            </span>
+          </div>
+
+          <div className="trophy-grid">
+            <div className="trophy-cell t-level">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#22d3ee" }} />
+                Nível
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophyLevel)}
+              </span>
+            </div>
+            <div className="trophy-cell t-plat">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#c084fc" }} />
+                Platinas
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophies.platinum)}
+              </span>
+            </div>
+            <div className="trophy-cell t-gold">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#facc15" }} />
+                Ouro
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophies.gold)}
+              </span>
+            </div>
+            <div className="trophy-cell t-silver">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#cbd5e1" }} />
+                Prata
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophies.silver)}
+              </span>
+            </div>
+            <div className="trophy-cell t-bronze">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#f97316" }} />
+                Bronze
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophies.bronze)}
+              </span>
+            </div>
+            <div className="trophy-cell t-total">
+              <span className="t-label">
+                <span className="t-dot" style={{ background: "#ff2a85" }} />
+                Total
+              </span>
+              <span className="t-val tabular">
+                {formatIntPt(data.vault.trophies.total)}
+              </span>
+            </div>
+          </div>
+
+          <div className="vault-top-list">
+            <div className="vault-mini-label">MAIS JOGADOS NO COFRE</div>
+            {data.vault.mostPlayedGames.slice(0, 2).map((game, idx) => (
+              <div key={game.titleId} className="vault-game-row">
+                <div className="vault-game-left">
+                  <GameThumb
+                    className="vault-game-icon"
+                    src={game.imageUrl}
+                    alt={game.name}
+                    fallbackBg={idx === 0 ? "#be185d" : "#1d4ed8"}
+                  />
+                  <div className="vault-game-meta">
+                    <div className="vault-game-name">{game.name}</div>
+                    <div className="vault-game-plat mono">
+                      {game.platformLabel} · {game.titleId}
+                    </div>
+                  </div>
+                </div>
+                <span className="vault-game-hours tabular">{game.hoursFormatted}</span>
+              </div>
+            ))}
+          </div>
+        </article>
+      </section>
+
+      {/* 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS METER */}
+      <section className="bottom-grid" aria-label="Indicadores de sessão e bem-estar">
+        {/* Left: Termômetro de Cadeira Gamer */}
+        <article className="chair-card" id="chairCard" data-tier={chair.tier}>
+          <div className="meter-head">
+            <h3 className="meter-title">🌡️ Termômetro de Cadeira Gamer</h3>
+            <span id="chairRefChip" className="chair-ref-chip mono">
+              {chairRefLabel}
+            </span>
+          </div>
+          <div>
+            <div
+              id="chairBig"
+              className="chair-big tabular"
+              style={{ color: chairStyle.numColor }}
+            >
+              {chair.headline}
+            </div>
+            <div id="chairStatus" className="chair-status">
+              {chair.status}
+            </div>
+          </div>
+          <div>
+            <div className="chair-track" aria-hidden="true">
+              <div
+                id="chairFill"
+                className="chair-fill"
+                style={{
+                  width: `${chair.pct}%`,
+                  background: chairStyle.fillGrad,
+                  boxShadow: chairStyle.glow,
+                }}
+              />
+            </div>
+            <div className="chair-scale mono">
+              <span>Fria</span>
+              <span>Morna</span>
+              <span>Pelando 🔥</span>
+            </div>
+          </div>
+        </article>
+
+        {/* Right: Touch Grass Meter */}
+        <article className="grass-card" id="grassCard">
+          <div className="meter-head">
+            <h3 className="meter-title">🌱 Touch Grass Meter™</h3>
+            <span
+              id="grassBadge"
+              className="grass-badge"
+              style={{ borderColor: grassBorderColor }}
+            >
+              {touchGrass.badge}
+            </span>
+          </div>
+          <div className="grass-score-row">
+            <div>
+              <div id="grassPct" className="grass-big mono">
+                {touchGrass.pct}%
+              </div>
+            </div>
+            <span id="grassWeekTotal" className="grass-week-pill mono">
+              Total da semana: {touchGrass.weekDurationFormatted}
+            </span>
+          </div>
+          <div className="grass-track-wrap">
+            <div className="grass-track">
+              <div
+                id="grassThumb"
+                className="grass-thumb"
+                style={{
+                  left: `${touchGrass.pct}%`,
+                  borderColor: grassBorderColor,
+                }}
+              />
+            </div>
+            <div className="grass-scale mono">
+              <span>0% Caverna</span>
+              <span>50% Varanda</span>
+              <span>100% Parque</span>
+            </div>
+          </div>
+          <div
+            id="grassStatus"
+            className="grass-status"
+            style={{ borderColor: grassBorderColor }}
+          >
+            {touchGrass.status}
+          </div>
+        </article>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="footer-bar">
+        <span>
+          <strong>Jotinha Tracker</strong> · PSN{" "}
+          <span className="mono">{data.onlineId}</span> (
+          <span className="mono">{data.accountId}</span>)
+        </span>
+        <span className="mono">Dados sincronizados diariamente via PSN</span>
+      </footer>
+    </div>
+  );
+}

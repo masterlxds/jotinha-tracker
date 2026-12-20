@@ -1,0 +1,239 @@
+export type MoodKey = "chill" | "grind" | "marathon" | "plat";
+export type MoodLabel =
+  | "Jogatina Tranquila"
+  | "Grind"
+  | "Maratona"
+  | "Parabéns pela platina";
+
+export interface DashboardGameEntry {
+  titleId: string;
+  name: string;
+  category: string;
+  platformLabel: string;
+  imageUrl?: string;
+  deltaSeconds: number;
+  deltaSessions: number;
+}
+
+export interface DashboardPlatinumGain {
+  npCommunicationId: string;
+  name: string;
+  platform: string;
+  imageUrl?: string;
+  platinumNumber?: number;
+}
+
+export interface DashboardDay {
+  date: string;
+  dayOfWeekShort: string;
+  dayMonth: string;
+  fullLabel: string;
+  capturedAt?: string;
+  isTracked: boolean;
+  totalDeltaSeconds: number;
+  roundedHours: number;
+  totalDeltaSessions: number;
+  mood: MoodKey;
+  moodLabel: MoodLabel;
+  bannerUrl: string;
+  hasPlatinum: boolean;
+  platinumGames: DashboardPlatinumGain[];
+  games: DashboardGameEntry[];
+  deltaTrophies: { bronze: number; silver: number; gold: number; platinum: number };
+}
+
+export interface DashboardWeek {
+  id: string;
+  weekStart: string;
+  weekEnd: string;
+  rangeLabel: string;
+  totalWeekSeconds: number;
+  activeDaysCount: number;
+  maxScaleHours: number;
+  days: DashboardDay[];
+}
+
+export interface DashboardHero {
+  date: string;
+  mood: MoodKey;
+  moodLabel: MoodLabel;
+  bannerSlot: MoodKey;
+  bannerUrl: string;
+  headline: string;
+  totalDeltaSeconds: number;
+  roundedHours: number;
+  durationFormatted: string;
+  subtitle: string;
+  primaryGame?: {
+    name: string;
+    platformLabel: string;
+    imageUrl?: string;
+  };
+  platinumGain?: {
+    name: string;
+    platformLabel: string;
+    imageUrl?: string;
+    platinumNumber: number;
+    initialMessageIndex: number;
+  };
+}
+
+export interface DashboardPersonalRecord {
+  date: string;
+  formattedDate: string;
+  dayOfWeekShort: string;
+  totalDeltaSeconds: number;
+  durationFormatted: string;
+  roundedHours: number;
+  primaryGameName: string;
+  primaryGamePlatform: string;
+  primaryGameImageUrl?: string;
+  extraGamesCount: number;
+}
+
+export interface DashboardVaultGame {
+  titleId: string;
+  name: string;
+  platformLabel: string;
+  imageUrl?: string;
+  totalSeconds: number;
+  hoursFormatted: string;
+}
+
+export interface DashboardVault {
+  onlineId: string;
+  accountId: string;
+  totalLibraryGames: number;
+  trophyLevel: number;
+  trophies: {
+    platinum: number;
+    gold: number;
+    silver: number;
+    bronze: number;
+    total: number;
+  };
+  mostPlayedGames: DashboardVaultGame[];
+}
+
+export interface RssPreviewItem {
+  date: string;
+  pubDateFormatted: string;
+  title: string;
+  summary: string;
+  hasPlatinum: boolean;
+}
+
+export interface DashboardData {
+  onlineId: string;
+  accountId: string;
+  latestCapturedAt: string;
+  isBaselineOnly: boolean;
+  isPreviewMode: boolean;
+  hero: DashboardHero;
+  weeks: DashboardWeek[];
+  allTrackedDaysDesc: DashboardDay[];
+  personalRecord: DashboardPersonalRecord | null;
+  vault: DashboardVault;
+  rssPreviewItems: RssPreviewItem[];
+}
+
+export interface ChairThermometerState {
+  pct: number;
+  headline: string;
+  status: string;
+  tier: "cold" | "warm" | "hot" | "critical";
+}
+
+export interface TouchGrassState {
+  pct: number;
+  badge: string;
+  status: string;
+  weekDurationFormatted: string;
+}
+
+export function formatDurationPt(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) {
+    return "0m";
+  }
+  const totalMinutes = Math.round(totalSeconds / 60);
+  if (totalMinutes <= 0) {
+    return "0m";
+  }
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) {
+    return `${minutes}m`;
+  }
+  return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+}
+
+export function computeChairThermometer(daySeconds: number): ChairThermometerState {
+  const safeSeconds = Number.isFinite(daySeconds) ? Math.max(0, daySeconds) : 0;
+  const dayHours = safeSeconds / 3600;
+  const pct =
+    dayHours <= 0 ? 18 : Math.min(100, Math.round(22 + (dayHours / 7.5) * 78));
+
+  if (pct <= 30) {
+    return {
+      pct,
+      headline: `${pct}% Fria`,
+      status: "Fria / Em repouso",
+      tier: "cold",
+    };
+  }
+  if (pct <= 60) {
+    return {
+      pct,
+      headline: `${pct}% Aquecida`,
+      status: "Morna · Espuma confortável",
+      tier: "warm",
+    };
+  }
+  if (pct <= 84) {
+    return {
+      pct,
+      headline: `${pct}% Aquecida`,
+      status: "Quente · Risco de marca permanente",
+      tier: "hot",
+    };
+  }
+  return {
+    pct,
+    headline: `${pct}% Aquecida`,
+    status: "Pelando · Risco de Fusão 🔥",
+    tier: "critical",
+  };
+}
+
+export function computeTouchGrass(weekSeconds: number): TouchGrassState {
+  const safeSeconds = Number.isFinite(weekSeconds) ? Math.max(0, weekSeconds) : 0;
+  const weekHours = safeSeconds / 3600;
+  const pct = Math.max(5, Math.min(100, Math.round(100 - (weekHours / 35) * 95)));
+  const weekDurationFormatted = formatDurationPt(safeSeconds);
+
+  if (pct <= 39) {
+    return {
+      pct,
+      badge: "Modo Vampiro",
+      status:
+        "Status: Fotossíntese comprometida! Recomendado 15 min de calçada 🧛‍♂️",
+      weekDurationFormatted,
+    };
+  }
+  if (pct <= 59) {
+    return {
+      pct,
+      badge: "Alerta Solar",
+      status:
+        "Status: Alerta âmbar — a janela foi aberta pela última vez na terça ☀️",
+      weekDurationFormatted,
+    };
+  }
+  return {
+    pct,
+    badge: "Vitamina D: OK",
+    status:
+      "Status: Ainda reconhece uma árvore e sente cheiro de grama 🌳✨",
+    weekDurationFormatted,
+  };
+}

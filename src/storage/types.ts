@@ -18,6 +18,7 @@ export interface TrophyTitleSnapshot {
   npServiceName: "trophy" | "trophy2";
   name: string;
   platform: string;
+  iconUrl?: string;
   progress: number;
   definedTrophies: TrophyCounts;
   earnedTrophies: TrophyCounts;
@@ -57,6 +58,7 @@ export interface DailyGameDelta {
   titleId: string;
   name: string;
   category: string;
+  imageUrl?: string;
   deltaSeconds: number;
   deltaSessions: number;
   isNewTitle: boolean;
@@ -68,6 +70,7 @@ export interface DailyTrophyTitleDelta {
   npCommunicationId: string;
   name: string;
   platform: string;
+  iconUrl?: string;
   deltaTrophies: TrophyCounts;
   totalDelta: number;
   progressBefore: number;
@@ -91,6 +94,7 @@ export interface GameSummary {
   titleId: string;
   name: string;
   category: string;
+  imageUrl?: string;
   totalSeconds: number;
   totalSessions: number;
   daysPlayed: number;

@@ -1,5 +1,9 @@
 node_modules/
 .env
 reports/
-public/
 .DS_Store
+.next/
+.vercel/
+out/
+next-env.d.ts
+*.tsbuildinfo

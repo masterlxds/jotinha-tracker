@@ -8,13 +8,21 @@
     "collect": "tsx src/collector/index.ts",
     "report": "tsx src/report/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start"
   },
   "dependencies": {
-    "psn-api": "^2.14.0"
+    "next": "^16.5.3",
+    "psn-api": "^2.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

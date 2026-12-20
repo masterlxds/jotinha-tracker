@@ -62,3 +62,51 @@ npm run report -- --json
 npm run typecheck
 npm test
 ```
+
+## 5. Dashboard Next.js & Deploy na Vercel
+
+Além do relatório HTML estático no GitHub Pages, o projeto inclui um dashboard **Next.js (App Router)** em estética Vice City que lê diretamente os arquivos em `data/snapshots/`.
+
+### Rodar o dashboard localmente
+
+```bash
+# Ambiente de desenvolvimento
+npm run dev
+
+# Build de produção e servidor local
+npm run build
+npm start
+```
+
+O dashboard ficará disponível em `http://localhost:3000`.
+
+### Deploy na Vercel (zero banco de dados e zero secrets)
+
+O deploy na Vercel não exige banco de dados nem variáveis/secrets da PSN:
+
+1. Importe este repositório na Vercel.
+2. O build padrão (`npm run build`) empacota automaticamente os arquivos de `data/snapshots/` e `assets/`.
+3. A cada push diário feito pelo GitHub Actions em `data/snapshots/`, a Vercel dispara um novo deploy automático atualizando o dashboard e o feed RSS.
+4. *(Opcional)* Defina `NEXT_PUBLIC_SITE_URL` caso use um domínio customizado para os links canônicos do feed RSS.
+
+### Banners situacionais (`assets/`)
+
+O banner do topo muda dinamicamente de acordo com a atividade diária usando as imagens na pasta `assets/` (com resolução case-insensitive e suporte automático a `.jpg` e `.jpeg`):
+
+- `Jota-01` — humor `chill` (sessões leves / descanso)
+- `jota-02` *(ou `Jota-02`)* — humor `grind` (ritmo forte de gameplay)
+- `Jota-03` — humor `marathon` (maratona pesada)
+- `Jota-plat` — humor `plat` (nova platina conquistada)
+
+As imagens são servidas via Route Handler em `/api/banner/[slot]`.
+
+Para pré-visualizar qualquer estado sem alterar os snapshots, use o parâmetro de query `preview`:
+
+- `/?preview=chill`
+- `/?preview=grind`
+- `/?preview=marathon`
+- `/?preview=plat`
+
+### Feed RSS (`/rss.xml`)
+
+O projeto expõe um feed RSS 2.0 em **`/rss.xml`** com **autodiscovery** configurado nos metadados HTML (`<link rel="alternate" type="application/rss+xml" href="/rss.xml" />`), permitindo assinar as atualizações diárias de gameplay, troféus e platinas diretamente em qualquer leitor RSS.

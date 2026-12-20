@@ -1,0 +1,485 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { resolveBannerAsset } from "../src/dashboard/bannerAssets.js";
+import {
+  PLATINUM_MESSAGES,
+  formatPlatinumMessage,
+} from "../src/dashboard/platinumMessages.js";
+import {
+  buildDashboardDataFromSnapshots,
+  computeChairThermometer,
+  computeTouchGrass,
+  formatDurationPt,
+  loadDashboardData,
+  type MoodKey,
+} from "../src/dashboard/buildDashboardData.js";
+import type { PlayerDailySnapshot } from "../src/storage/types.js";
+
+const BANNED_TERMS = [
+  "Ocean Drive Edition",
+  "Regra:",
+  "REGRA:",
+  "Hours <=",
+  "arredondado p/ cima",
+  "arred.",
+  "ceil",
+  "demo",
+  "DEMO",
+  "REAL",
+  "JOTINHA ZEROU A VIDA EM VICE CITY",
+  "ZEROU A VIDA",
+];
+
+function makeSnapshot(
+  date: string,
+  games: Array<{
+    titleId: string;
+    name: string;
+    category?: string;
+    imageUrl?: string;
+    seconds: number;
+    sessions: number;
+  }>,
+  trophies?: PlayerDailySnapshot["trophies"]
+): PlayerDailySnapshot {
+  return {
+    schemaVersion: 1,
+    date,
+    capturedAt: `${date}T07:17:00.000Z`,
+    onlineId: "J-Gates1",
+    accountId: "6705643528023865900",
+    totalGames: games.length,
+    games: games.map((g) => ({
+      titleId: g.titleId,
+      name: g.name,
+      category: g.category ?? "ps5_native_game",
+      imageUrl: g.imageUrl,
+      playDurationIso: `PT${g.seconds}S`,
+      playDurationSeconds: g.seconds,
+      playCount: g.sessions,
+      firstPlayedDateTime: "2026-01-01T00:00:00Z",
+      lastPlayedDateTime: `${date}T02:00:00Z`,
+    })),
+    trophies,
+  };
+}
+
+describe("bannerAssets", () => {
+  it("resolve os 4 banners reais em assets/ de forma case-insensitive", async () => {
+    const slots: MoodKey[] = ["chill", "grind", "marathon", "plat"];
+    for (const slot of slots) {
+      const asset = await resolveBannerAsset(slot);
+      assert.ok(asset, `Esperava encontrar asset para slot ${slot}`);
+      assert.equal(asset.slot, slot);
+      assert.equal(asset.mimeType, "image/jpeg");
+      assert.ok(asset.sizeBytes > 0);
+    }
+
+    assert.equal(await resolveBannerAsset("invalid-slot"), null);
+    assert.equal(
+      await resolveBannerAsset("chill", "/caminho/que/nao/existe"),
+      null
+    );
+  });
+
+  it("suporta extensões .png e .webp case-insensitive", async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "jotinha-banners-"));
+    try {
+      await fs.writeFile(path.join(tmpDir, "JOTA-01.PNG"), Buffer.from([1, 2, 3, 4]));
+      await fs.writeFile(path.join(tmpDir, "jota-plat.WEBP"), Buffer.from([5, 6, 7]));
+
+      const chill = await resolveBannerAsset("chill", tmpDir);
+      assert.ok(chill);
+      assert.equal(chill.mimeType, "image/png");
+      assert.equal(chill.sizeBytes, 4);
+
+      const plat = await resolveBannerAsset("plat", tmpDir);
+      assert.ok(plat);
+      assert.equal(plat.mimeType, "image/webp");
+      assert.equal(plat.sizeBytes, 3);
+
+      const missing = await resolveBannerAsset("grind", tmpDir);
+      assert.equal(missing, null);
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("platinumMessages", () => {
+  it("possui exatamente 15 frases únicas sem nenhum termo banido", () => {
+    assert.equal(PLATINUM_MESSAGES.length, 15);
+    assert.equal(new Set(PLATINUM_MESSAGES).size, 15);
+
+    for (const msg of PLATINUM_MESSAGES) {
+      for (const banned of BANNED_TERMS) {
+        assert.equal(
+          msg.toLowerCase().includes(banned.toLowerCase()),
+          false,
+          `Frase não deve conter termo banido "${banned}": ${msg}`
+        );
+      }
+    }
+  });
+
+  it("formata nome do jogo, número da platina e faz wrap-around seguro", () => {
+    const msg0 = formatPlatinumMessage(0, "007 First Light", 285);
+    assert.ok(msg0.includes("007 First Light"));
+    assert.ok(msg0.includes("#285"));
+
+    assert.equal(
+      formatPlatinumMessage(15, "007 First Light", 285),
+      formatPlatinumMessage(0, "007 First Light", 285)
+    );
+    assert.equal(
+      formatPlatinumMessage(-1, "Elden Ring", 100),
+      formatPlatinumMessage(14, "Elden Ring", 100)
+    );
+
+    const noNum = formatPlatinumMessage(1, "Hades");
+    assert.ok(noNum.includes("Hades"));
+    assert.equal(noNum.includes("{num}"), false);
+    assert.equal(noNum.includes("#{num}"), false);
+  });
+});
+
+describe("helpers puros (duração, termômetro e touch grass)", () => {
+  it("formata durações em PT-BR corretamente", () => {
+    assert.equal(formatDurationPt(0), "0m");
+    assert.equal(formatDurationPt(-50), "0m");
+    assert.equal(formatDurationPt(2700), "45m");
+    assert.equal(formatDurationPt(7200), "2h 00m");
+    assert.equal(formatDurationPt(14100), "3h 55m");
+  });
+
+  it("calcula Termômetro de Cadeira Gamer em todos os tiers", () => {
+    const zero = computeChairThermometer(0);
+    assert.equal(zero.pct, 18);
+    assert.equal(zero.tier, "cold");
+    assert.equal(zero.headline, "18% Fria");
+
+    const warm = computeChairThermometer(3 * 3600); // 22 + 31.2 = 53
+    assert.equal(warm.pct, 53);
+    assert.equal(warm.tier, "warm");
+
+    const hot = computeChairThermometer(5 * 3600); // 22 + 52 = 74
+    assert.equal(hot.pct, 74);
+    assert.equal(hot.tier, "hot");
+
+    const critical = computeChairThermometer(7 * 3600); // 22 + 72.8 = 95
+    assert.equal(critical.pct, 95);
+    assert.equal(critical.tier, "critical");
+
+    const capped = computeChairThermometer(12 * 3600);
+    assert.equal(capped.pct, 100);
+    assert.equal(capped.tier, "critical");
+  });
+
+  it("calcula Touch Grass Meter em todos os tiers e limites", () => {
+    const fresh = computeTouchGrass(2 * 3600);
+    assert.equal(fresh.badge, "Vitamina D: OK");
+    assert.ok(fresh.pct > 59);
+    assert.equal(fresh.weekDurationFormatted, "2h 00m");
+
+    const alert = computeTouchGrass(20 * 3600); // 100 - 54.28 = 46
+    assert.equal(alert.pct, 46);
+    assert.equal(alert.badge, "Alerta Solar");
+
+    const vampire = computeTouchGrass(30 * 3600); // 100 - 81.4 = 19
+    assert.equal(vampire.pct, 19);
+    assert.equal(vampire.badge, "Modo Vampiro");
+
+    const floor = computeTouchGrass(60 * 3600);
+    assert.equal(floor.pct, 5);
+  });
+});
+
+describe("buildDashboardDataFromSnapshots", () => {
+  it("aplica regras de mood (chill, grind, marathon, plat), Math.ceil, fallback de imageUrl e semanas Seg->Dom", () => {
+    const baseTrophies = (platEarned: number): PlayerDailySnapshot["trophies"] => ({
+      summary: {
+        trophyLevel: 571,
+        progress: 42,
+        tier: 6,
+        earnedTrophies: {
+          bronze: 9893,
+          silver: 2956,
+          gold: 1003,
+          platinum: 284 + platEarned,
+        },
+        totalEarned: 14136 + platEarned,
+      },
+      totalTitles: 1,
+      titles: [
+        {
+          npCommunicationId: "NPWR001_00",
+          npServiceName: "trophy2",
+          name: "Gran Turismo 7",
+          platform: "PS5",
+          // sem iconUrl propositalmente para testar fallback normalizado contra "Gran Turismo® 7"
+          progress: platEarned > 0 ? 100 : 90,
+          definedTrophies: { bronze: 30, silver: 10, gold: 4, platinum: 1 },
+          earnedTrophies: {
+            bronze: 30,
+            silver: 10,
+            gold: 4,
+            platinum: platEarned,
+          },
+          lastUpdatedDateTime: "2026-12-20T02:00:00Z",
+        },
+      ],
+    });
+
+    const snapshots: PlayerDailySnapshot[] = [
+      // Baseline (Seg 2026-12-14)
+      makeSnapshot(
+        "2026-12-14",
+        [
+          {
+            titleId: "PPSA01547_00",
+            name: "Grand Theft Auto VI",
+            imageUrl: "https://image.api.playstation.com/gta6.png",
+            seconds: 636480, // 176.8h
+            sessions: 50,
+          },
+          {
+            titleId: "PPSA01317_00",
+            name: "Gran Turismo® 7",
+            imageUrl: "https://image.api.playstation.com/gt7.png",
+            seconds: 418680, // 116.3h
+            sessions: 40,
+          },
+        ],
+        baseTrophies(0)
+      ),
+      // Ter 2026-12-15: 3h exatas (10800s) -> chill (<= 3h), roundedHours = 3
+      makeSnapshot(
+        "2026-12-15",
+        [
+          {
+            titleId: "PPSA01547_00",
+            name: "Grand Theft Auto VI",
+            imageUrl: "https://image.api.playstation.com/gta6.png",
+            seconds: 636480 + 10800,
+            sessions: 51,
+          },
+          {
+            titleId: "PPSA01317_00",
+            name: "Gran Turismo® 7",
+            imageUrl: "https://image.api.playstation.com/gt7.png",
+            seconds: 418680,
+            sessions: 40,
+          },
+        ],
+        baseTrophies(0)
+      ),
+      // Qua 2026-12-16: 4h 10m (15000s) -> grind (3 < h <= 5), roundedHours = 5
+      makeSnapshot(
+        "2026-12-16",
+        [
+          {
+            titleId: "PPSA01547_00",
+            name: "Grand Theft Auto VI",
+            imageUrl: "https://image.api.playstation.com/gta6.png",
+            seconds: 636480 + 10800 + 15000,
+            sessions: 53,
+          },
+          {
+            titleId: "PPSA01317_00",
+            name: "Gran Turismo® 7",
+            imageUrl: "https://image.api.playstation.com/gt7.png",
+            seconds: 418680,
+            sessions: 40,
+          },
+        ],
+        baseTrophies(0)
+      ),
+      // Qui 2026-12-17: 5h 01m (18060s) -> marathon (> 5h), roundedHours = 6 (Personal Record)
+      makeSnapshot(
+        "2026-12-17",
+        [
+          {
+            titleId: "PPSA01547_00",
+            name: "Grand Theft Auto VI",
+            imageUrl: "https://image.api.playstation.com/gta6.png",
+            seconds: 636480 + 10800 + 15000 + 18060,
+            sessions: 55,
+          },
+          {
+            titleId: "PPSA01317_00",
+            name: "Gran Turismo® 7",
+            imageUrl: "https://image.api.playstation.com/gt7.png",
+            seconds: 418680,
+            sessions: 40,
+          },
+        ],
+        baseTrophies(0)
+      ),
+      // Sex 2026-12-18: 1h 30m (5400s) + 1 platina -> plat sobrescreve horas!
+      makeSnapshot(
+        "2026-12-18",
+        [
+          {
+            titleId: "PPSA01547_00",
+            name: "Grand Theft Auto VI",
+            imageUrl: "https://image.api.playstation.com/gta6.png",
+            seconds: 636480 + 10800 + 15000 + 18060,
+            sessions: 55,
+          },
+          {
+            titleId: "PPSA01317_00",
+            name: "Gran Turismo® 7",
+            imageUrl: "https://image.api.playstation.com/gt7.png",
+            seconds: 418680 + 5400,
+            sessions: 41,
+          },
+        ],
+        baseTrophies(1)
+      ),
+    ];
+
+    const data = buildDashboardDataFromSnapshots(snapshots);
+
+    assert.equal(data.isBaselineOnly, false);
+    assert.equal(data.isPreviewMode, false);
+    assert.equal(data.allTrackedDaysDesc.length, 4);
+
+    const byDate = new Map(data.allTrackedDaysDesc.map((d) => [d.date, d]));
+
+    // chill (3h exatas)
+    assert.equal(byDate.get("2026-12-15")?.mood, "chill");
+    assert.equal(byDate.get("2026-12-15")?.moodLabel, "Jogatina Tranquila");
+    assert.equal(byDate.get("2026-12-15")?.roundedHours, 3);
+
+    // grind (4h 10m -> ceil 5)
+    assert.equal(byDate.get("2026-12-16")?.mood, "grind");
+    assert.equal(byDate.get("2026-12-16")?.moodLabel, "Grind");
+    assert.equal(byDate.get("2026-12-16")?.roundedHours, 5);
+
+    // marathon (5h 01m -> ceil 6)
+    assert.equal(byDate.get("2026-12-17")?.mood, "marathon");
+    assert.equal(byDate.get("2026-12-17")?.moodLabel, "Maratona");
+    assert.equal(byDate.get("2026-12-17")?.roundedHours, 6);
+
+    // plat (1h 30m -> ceil 2, com platina sobrescrevendo)
+    const platDay = byDate.get("2026-12-18");
+    assert.ok(platDay);
+    assert.equal(platDay.mood, "plat");
+    assert.equal(platDay.moodLabel, "Parabéns pela platina");
+    assert.equal(platDay.roundedHours, 2);
+    assert.equal(platDay.hasPlatinum, true);
+    assert.equal(
+      platDay.platinumGames[0]?.imageUrl,
+      "https://image.api.playstation.com/gt7.png"
+    );
+
+    // Hero reflete o último dia (plat)
+    assert.equal(data.hero.mood, "plat");
+    assert.equal(data.hero.headline, "Ontem Jotinha jogou 2 h");
+    assert.equal(data.hero.platinumGain?.platinumNumber, 285);
+    assert.equal(
+      data.hero.platinumGain?.imageUrl,
+      "https://image.api.playstation.com/gt7.png"
+    );
+
+    // Personal Record é o dia de 5h 01m (2026-12-17)
+    assert.ok(data.personalRecord);
+    assert.equal(data.personalRecord.date, "2026-12-17");
+    assert.equal(data.personalRecord.roundedHours, 6);
+    assert.equal(data.personalRecord.durationFormatted, "5h 01m");
+
+    // Semanas Seg -> Dom com 7 posições
+    assert.equal(data.weeks.length, 1);
+    const week = data.weeks[0];
+    assert.equal(week.days.length, 7);
+    assert.equal(week.days[0].dayOfWeekShort, "Seg");
+    assert.equal(week.days[0].isTracked, false);
+    assert.equal(week.days[1].isTracked, true);
+    assert.equal(week.days[6].dayOfWeekShort, "Dom");
+    assert.equal(week.days[6].isTracked, false);
+
+    // Vault Top 2 com formatação PT-BR
+    assert.equal(data.vault.mostPlayedGames.length, 2);
+    assert.equal(data.vault.mostPlayedGames[0].name, "Grand Theft Auto VI");
+    assert.ok(data.vault.mostPlayedGames[0].hoursFormatted.includes(","));
+    assert.ok(data.vault.mostPlayedGames[0].hoursFormatted.endsWith("h"));
+  });
+
+  it("suporta 1 único snapshot (isBaselineOnly: true) sem lançar erro", () => {
+    const single = makeSnapshot("2026-12-16", [
+      {
+        titleId: "PPSA01547_00",
+        name: "Grand Theft Auto VI",
+        seconds: 36000,
+        sessions: 5,
+      },
+    ]);
+
+    const data = buildDashboardDataFromSnapshots([single]);
+    assert.equal(data.isBaselineOnly, true);
+    assert.equal(data.allTrackedDaysDesc.length, 0);
+    assert.equal(data.personalRecord, null);
+    assert.equal(data.weeks.length, 1);
+    assert.equal(data.weeks[0].days.length, 7);
+    assert.equal(data.hero.headline, "Ontem Jotinha jogou 0 h");
+  });
+
+  it("suporta previewMood para todos os 4 estados", () => {
+    const snap1 = makeSnapshot("2026-12-19", [
+      {
+        titleId: "PPSA01547_00",
+        name: "Grand Theft Auto VI",
+        imageUrl: "https://image.api.playstation.com/gta6.png",
+        seconds: 10000,
+        sessions: 3,
+      },
+    ]);
+    const snap2 = makeSnapshot("2026-12-20", [
+      {
+        titleId: "PPSA01547_00",
+        name: "Grand Theft Auto VI",
+        imageUrl: "https://image.api.playstation.com/gta6.png",
+        seconds: 13600,
+        sessions: 4,
+      },
+    ]);
+
+    const expectations: Record<MoodKey, string> = {
+      chill: "Jogatina Tranquila",
+      grind: "Grind",
+      marathon: "Maratona",
+      plat: "Parabéns pela platina",
+    };
+
+    for (const [mood, expectedLabel] of Object.entries(expectations) as Array<
+      [MoodKey, string]
+    >) {
+      const data = buildDashboardDataFromSnapshots([snap1, snap2], {
+        previewMood: mood,
+      });
+      assert.equal(data.isPreviewMode, true);
+      assert.equal(data.hero.mood, mood);
+      assert.equal(data.hero.moodLabel, expectedLabel);
+      assert.equal(data.hero.bannerSlot, mood);
+      assert.equal(data.hero.bannerUrl, `/api/banner/${mood}`);
+      assert.match(data.hero.headline, /^Ontem Jotinha jogou \d+ h$/);
+      if (mood === "plat") {
+        assert.ok(data.hero.platinumGain);
+      } else {
+        assert.equal(data.hero.platinumGain, undefined);
+      }
+    }
+  });
+
+  it("carrega dados reais do diretório data/snapshots via loadDashboardData", async () => {
+    const data = await loadDashboardData();
+    assert.equal(data.onlineId, "J-Gates1");
+    assert.equal(data.isBaselineOnly, false);
+    assert.ok(data.allTrackedDaysDesc.length >= 1);
+    assert.ok(data.vault.mostPlayedGames.length >= 1);
+    assert.match(data.hero.headline, /^Ontem Jotinha jogou \d+ h$/);
+  });
+});

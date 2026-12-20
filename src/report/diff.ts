@@ -111,6 +111,7 @@ export function buildActivityReport(
           titleId: currGame.titleId,
           name: currGame.name,
           category: currGame.category,
+          imageUrl: currGame.imageUrl,
           deltaSeconds,
           deltaSessions,
           isNewTitle,
@@ -146,6 +147,7 @@ export function buildActivityReport(
             npCommunicationId: currTitle.npCommunicationId,
             name: currTitle.name,
             platform: currTitle.platform,
+            iconUrl: currTitle.iconUrl,
             deltaTrophies: delta,
             totalDelta,
             progressBefore: prevTitle ? prevTitle.progress : 0,
@@ -205,11 +207,13 @@ export function buildActivityReport(
         existing.totalSessions += game.deltaSessions;
         existing.daysPlayed += 1;
         existing.name = game.name;
+        existing.imageUrl = game.imageUrl || existing.imageUrl;
       } else {
         gameSummaryMap.set(game.titleId, {
           titleId: game.titleId,
           name: game.name,
           category: game.category,
+          imageUrl: game.imageUrl,
           totalSeconds: game.deltaSeconds,
           totalSessions: game.deltaSessions,
           daysPlayed: 1,
