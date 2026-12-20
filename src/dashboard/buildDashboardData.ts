@@ -5,12 +5,15 @@ import type {
   DailyActivity,
   GameSnapshot,
   PlatinumCacheFile,
+  PlatinumTimingRecord,
   PlayerDailySnapshot,
   TrophyTitleSnapshot,
 } from "../storage/types.js";
 import {
   formatDurationPt,
   formatPlatinumSpeedPt,
+  formatPlaytimePt,
+  type DashboardAutopopPlatinum,
   type DashboardData,
   type DashboardDay,
   type DashboardFastestPlatinum,
@@ -31,7 +34,9 @@ export {
   computeTouchGrass,
   formatDurationPt,
   formatPlatinumSpeedPt,
+  formatPlaytimePt,
   type ChairThermometerState,
+  type DashboardAutopopPlatinum,
   type DashboardData,
   type DashboardDay,
   type DashboardFastestPlatinum,
@@ -86,7 +91,66 @@ function classifyMood(
 }
 
 function normalizeTitleName(name: string): string {
-  return name.toLowerCase().replace(/[®™]/g, "").trim();
+  return name.toLowerCase().replace(/[®™]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function normalizeBaseTitleName(name: string): string {
+  return normalizeTitleName(name)
+    .replace(/\s+(remastered|director['’]s cut)$/i, "")
+    .trim();
+}
+
+function matchGameSnapshotForPlatinum(
+  rec: PlatinumTimingRecord,
+  games: GameSnapshot[]
+): GameSnapshot | undefined {
+  const targetExact = normalizeTitleName(rec.name);
+  const targetBase = normalizeBaseTitleName(rec.name);
+
+  let candidates = games.filter(
+    (g) => normalizeTitleName(g.name) === targetExact
+  );
+  if (candidates.length === 0 && targetBase) {
+    candidates = games.filter(
+      (g) => normalizeBaseTitleName(g.name) === targetBase
+    );
+  }
+  if (candidates.length === 0) {
+    return undefined;
+  }
+
+  const platUpper = rec.platform.toUpperCase();
+  const preferredPlatform = platUpper.includes("PS5")
+    ? "PS5"
+    : platUpper.includes("PS4")
+      ? "PS4"
+      : platUpper.includes("PS3")
+        ? "PS3"
+        : null;
+
+  if (preferredPlatform) {
+    const platformMatches = candidates.filter(
+      (g) => formatPlatformLabel(g.category, g.titleId) === preferredPlatform
+    );
+    if (platformMatches.length > 0) {
+      candidates = platformMatches;
+    }
+  }
+
+  if (typeof rec.matchedPlayDurationSeconds === "number") {
+    const exactDurationMatch = candidates.find(
+      (g) => g.playDurationSeconds === rec.matchedPlayDurationSeconds
+    );
+    if (exactDurationMatch) {
+      return exactDurationMatch;
+    }
+  }
+
+  return [...candidates].sort((a, b) => {
+    const imgDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
+    if (imgDiff !== 0) return imgDiff;
+    return b.playDurationSeconds - a.playDurationSeconds;
+  })[0];
 }
 
 function formatPlatformLabel(category: string, titleId?: string): string {
@@ -681,6 +745,55 @@ function buildFastestPlatinums(
   });
 }
 
+function buildAutopopPlatinums(
+  platinumCache: PlatinumCacheFile | null | undefined,
+  latestGames: GameSnapshot[],
+  gameImageMap: Map<string, string>
+): DashboardAutopopPlatinum[] {
+  if (!platinumCache) return [];
+
+  const autopops = Object.values(platinumCache.platinums)
+    .filter((rec) => rec.isLikelyAutopop)
+    .sort((a, b) => {
+      const timeA = a.platinumEarnedAt ?? "";
+      const timeB = b.platinumEarnedAt ?? "";
+      if (timeA !== timeB) return timeB.localeCompare(timeA);
+      return a.name.localeCompare(b.name);
+    });
+
+  return autopops.map((rec) => {
+    const matchedGame = matchGameSnapshotForPlatinum(rec, latestGames);
+    const resolvedImage =
+      rec.iconUrl ||
+      matchedGame?.imageUrl ||
+      gameImageMap.get(normalizeTitleName(rec.name));
+
+    const playDurationSeconds =
+      typeof rec.matchedPlayDurationSeconds === "number" &&
+      Number.isFinite(rec.matchedPlayDurationSeconds)
+        ? rec.matchedPlayDurationSeconds
+        : matchedGame &&
+            typeof matchedGame.playDurationSeconds === "number" &&
+            Number.isFinite(matchedGame.playDurationSeconds)
+          ? matchedGame.playDurationSeconds
+          : null;
+
+    return {
+      npCommunicationId: rec.npCommunicationId,
+      name: rec.name,
+      platform: rec.platform,
+      imageUrl: resolvedImage,
+      platinumEarnedAt: rec.platinumEarnedAt,
+      autopopDateFormatted: formatIsoTimestampDatePt(rec.platinumEarnedAt),
+      playDurationSeconds,
+      playDurationFormatted: formatPlaytimePt(playDurationSeconds),
+      durationSeconds: rec.durationSeconds,
+      autopopReason: rec.autopopReason,
+      earnedTrophiesCount: rec.earnedGroupTrophies,
+    };
+  });
+}
+
 export function buildDashboardDataFromSnapshots(
   rawSnapshots: PlayerDailySnapshot[],
   options?: { previewMood?: MoodKey; platinumCache?: PlatinumCacheFile | null }
@@ -721,6 +834,11 @@ export function buildDashboardDataFromSnapshots(
     options?.platinumCache,
     gameImageMap,
     5
+  );
+  const autopopPlatinums = buildAutopopPlatinums(
+    options?.platinumCache,
+    latestSnapshot.games,
+    gameImageMap
   );
   const rssPreviewItems = buildRssPreviewItems(allTrackedDaysDesc);
 
@@ -767,6 +885,7 @@ export function buildDashboardDataFromSnapshots(
     personalRecord,
     vault,
     fastestPlatinums,
+    autopopPlatinums,
     rssPreviewItems,
   };
 }

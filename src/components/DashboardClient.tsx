@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   computeChairThermometer,
   computeTouchGrass,
+  formatAutopopReasonPt,
   formatDurationPt,
+  formatPlatinumSpeedPt,
   type DashboardData,
   type DashboardDay,
   type MoodKey,
@@ -213,6 +215,16 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
   // null on initial load -> Chair Thermometer reflects data.hero.totalDeltaSeconds
   // set when user clicks any bar in Boletim Semanal or navigates weeks
   const [inspectedDay, setInspectedDay] = useState<DashboardDay | null>(null);
+
+  // Selected game in the Auto-Pop mural
+  const [selectedAutopopId, setSelectedAutopopId] = useState<string | null>(null);
+  const selectedAutopop = useMemo(
+    () =>
+      data.autopopPlatinums.find(
+        (item) => item.npCommunicationId === selectedAutopopId
+      ) ?? null,
+    [data.autopopPlatinums, selectedAutopopId]
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location?.origin) {
@@ -1094,6 +1106,131 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                 ))}
               </ol>
             </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 9. PAINEL DO AUTO-POP (MURAL INTERATIVO) */}
+      {data.autopopPlatinums.length > 0 ? (
+        <section
+          className="autopop-card"
+          aria-label="Mural do auto pop"
+        >
+          <div className="autopop-head">
+            <div className="autopop-title-group">
+              <h3 className="autopop-title">🚨 Mural do auto pop</h3>
+              <span className="autopop-sub">
+                Mural de platinas com auto-pop · Clique em um jogo para inspecionar
+              </span>
+            </div>
+            <span className="autopop-badge mono">
+              {data.autopopPlatinums.length}{" "}
+              {data.autopopPlatinums.length === 1 ? "AUTO-POP" : "AUTO-POPS"}
+            </span>
+          </div>
+
+          <div className="autopop-mural" role="list">
+            {data.autopopPlatinums.map((plat, idx) => {
+              const isSelected = plat.npCommunicationId === selectedAutopopId;
+              const palette = GAME_PALETTE[idx % GAME_PALETTE.length];
+              return (
+                <button
+                  key={plat.npCommunicationId}
+                  type="button"
+                  role="listitem"
+                  className={`autopop-tile${isSelected ? " selected" : ""}`}
+                  aria-pressed={isSelected}
+                  aria-label={`Ver detalhes do auto-pop de ${plat.name}`}
+                  onClick={() =>
+                    setSelectedAutopopId((prev) =>
+                      prev === plat.npCommunicationId
+                        ? null
+                        : plat.npCommunicationId
+                    )
+                  }
+                >
+                  <div className="autopop-tile-frame">
+                    <GameThumb
+                      className="autopop-tile-cover"
+                      src={plat.imageUrl}
+                      alt={plat.name}
+                      fallbackBg={palette.fallbackBg}
+                    />
+                    <span className="autopop-tile-plat mono">
+                      {plat.platform.split(",")[0]}
+                    </span>
+                    {typeof plat.durationSeconds === "number" ? (
+                      <span className="autopop-tile-speed mono">
+                        ⚡ {formatPlatinumSpeedPt(plat.durationSeconds)}
+                      </span>
+                    ) : null}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="autopop-dossier" aria-live="polite">
+            {selectedAutopop ? (
+              <div className="autopop-detail">
+                <div className="autopop-detail-left">
+                  <GameThumb
+                    className="autopop-detail-cover"
+                    src={selectedAutopop.imageUrl}
+                    alt={selectedAutopop.name}
+                    fallbackBg="#6d28d9"
+                  />
+                  <div className="autopop-detail-title-wrap">
+                    <div className="autopop-detail-kicker mono">
+                      <span>{selectedAutopop.platform}</span>
+                      <span>·</span>
+                      <span>{selectedAutopop.earnedTrophiesCount} troféus</span>
+                    </div>
+                    <h4 className="autopop-detail-name">
+                      {selectedAutopop.name}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="autopop-detail-stats">
+                  <div className="autopop-stat-box">
+                    <span className="autopop-stat-label">Data do Auto-Pop</span>
+                    <span className="autopop-stat-val mono">
+                      {selectedAutopop.autopopDateFormatted ?? "Indisponível"}
+                    </span>
+                  </div>
+                  {formatAutopopReasonPt(
+                    selectedAutopop.autopopReason,
+                    selectedAutopop.earnedTrophiesCount,
+                    selectedAutopop.durationSeconds
+                  ) ? (
+                    <div className="autopop-stat-box is-reason">
+                      <span className="autopop-stat-label">Velocidade</span>
+                      <span className="autopop-stat-val">
+                        ⚡{" "}
+                        {formatAutopopReasonPt(
+                          selectedAutopop.autopopReason,
+                          selectedAutopop.earnedTrophiesCount,
+                          selectedAutopop.durationSeconds
+                        )}
+                      </span>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="autopop-close-btn"
+                    aria-label="Fechar detalhes do jogo"
+                    onClick={() => setSelectedAutopopId(null)}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="autopop-hint">
+                👆 Clique em um jogo no mural para ver o nome e a data do auto-pop.
+              </div>
+            )}
           </div>
         </section>
       ) : null}

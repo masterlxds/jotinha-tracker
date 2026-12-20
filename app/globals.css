@@ -1751,6 +1751,302 @@ body {
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
 }
 
+/* ===== 9. PAINEL DO AUTO-POP (MURAL INTERATIVO) ===== */
+.autopop-card {
+  position: relative;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1.5px solid rgba(34, 211, 238, 0.52);
+  background:
+    radial-gradient(circle at 10% 0%, rgba(255, 42, 133, 0.2), transparent 44%),
+    radial-gradient(circle at 92% 100%, rgba(34, 211, 238, 0.18), transparent 48%),
+    linear-gradient(148deg, #17082e 0%, #100521 58%, #1d0936 100%);
+  box-shadow:
+    0 12px 30px -16px rgba(34, 211, 238, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.autopop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.autopop-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.autopop-title {
+  margin: 0;
+  font-family: var(--lt-display);
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: linear-gradient(95deg, #22d3ee 0%, #e879f9 55%, #ff2a85 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.autopop-sub {
+  font-size: 11px;
+  color: rgba(233, 213, 255, 0.8);
+}
+
+.autopop-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(255, 42, 133, 0.2);
+  border: 1px solid rgba(34, 211, 238, 0.65);
+  color: #a5f3fc;
+  white-space: nowrap;
+}
+
+.autopop-mural {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+
+.autopop-tile {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  border-radius: 10px;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.autopop-tile:hover {
+  transform: translateY(-2px);
+}
+
+.autopop-tile:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.autopop-tile-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(168, 85, 247, 0.42);
+  background: #1a0730;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.65);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.autopop-tile:hover .autopop-tile-frame {
+  border-color: rgba(34, 211, 238, 0.8);
+  box-shadow: 0 8px 20px -8px rgba(34, 211, 238, 0.45);
+}
+
+.autopop-tile.selected .autopop-tile-frame {
+  border-color: #ff2a85;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, 0.45),
+    0 10px 24px -8px rgba(255, 42, 133, 0.68);
+}
+
+.autopop-tile-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.autopop-tile-cover.icon-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.autopop-tile-plat {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(11, 4, 22, 0.82);
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  color: #a5f3fc;
+  backdrop-filter: blur(4px);
+}
+
+.autopop-tile-speed {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(255, 42, 133, 0.9);
+  border: 1px solid rgba(254, 240, 138, 0.7);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.autopop-dossier {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(11, 4, 22, 0.72);
+  border: 1px solid rgba(34, 211, 238, 0.34);
+}
+
+.autopop-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(233, 213, 255, 0.82);
+  text-align: center;
+}
+
+.autopop-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  animation: platPop 0.18s ease-out;
+}
+
+.autopop-detail-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.autopop-detail-cover {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1.5px solid #22d3ee;
+  background: #2e1065;
+  flex-shrink: 0;
+}
+
+.autopop-detail-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.autopop-detail-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+.autopop-detail-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.autopop-detail-stats {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.autopop-stat-box {
+  padding: 10px 15px;
+  border-radius: 10px;
+  background: rgba(34, 13, 61, 0.88);
+  border: 1.5px solid rgba(168, 85, 247, 0.48);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.autopop-stat-box.is-reason {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 42, 133, 0.24) 0%,
+    rgba(124, 58, 237, 0.28) 100%
+  );
+  border-color: rgba(255, 42, 133, 0.78);
+  box-shadow: 0 6px 18px -8px rgba(255, 42, 133, 0.65);
+}
+
+.autopop-stat-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #c4b5fd;
+}
+
+.autopop-stat-box.is-reason .autopop-stat-label {
+  color: #fbcfe8;
+}
+
+.autopop-stat-val {
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.autopop-stat-box.is-reason .autopop-stat-val {
+  color: #fef08a;
+  letter-spacing: 0.01em;
+}
+
+.autopop-close-btn {
+  width: 28px;
+  height: 28px;
+  align-self: center;
+  border-radius: 7px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9d5ff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.autopop-close-btn:hover {
+  background: rgba(255, 42, 133, 0.25);
+  border-color: #ff2a85;
+  color: #ffffff;
+}
+
 /* ===== 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS ===== */
 .bottom-grid {
   display: grid;
@@ -2000,6 +2296,19 @@ body {
   .fastest-game-icon {
     width: 34px;
     height: 34px;
+  }
+
+  .autopop-mural {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .autopop-detail-stats {
+    width: 100%;
+  }
+
+  .autopop-stat-box {
+    flex: 1 1 0;
   }
 
   .state-btn {

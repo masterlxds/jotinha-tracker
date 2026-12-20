@@ -9,11 +9,15 @@ import {
   formatPlatinumMessage,
 } from "../src/dashboard/platinumMessages.js";
 import {
+  formatAutopopReasonPt,
+} from "../src/dashboard/dashboardShared.js";
+import {
   buildDashboardDataFromSnapshots,
   computeChairThermometer,
   computeTouchGrass,
   formatDurationPt,
   formatPlatinumSpeedPt,
+  formatPlaytimePt,
   loadDashboardData,
   type MoodKey,
 } from "../src/dashboard/buildDashboardData.js";
@@ -172,6 +176,32 @@ describe("helpers puros (duração, termômetro e touch grass)", () => {
     assert.equal(formatPlatinumSpeedPt(4530), "1h 15m");
     assert.equal(formatPlatinumSpeedPt(7953), "2h 12m");
     assert.equal(formatPlatinumSpeedPt(90000), "1d 1h");
+  });
+
+  it("formata total de horas de gameplay em PT-BR sem converter para dias", () => {
+    assert.equal(formatPlaytimePt(null), "Indisponível");
+    assert.equal(formatPlaytimePt(undefined), "Indisponível");
+    assert.equal(formatPlaytimePt(0), "0m");
+    assert.equal(formatPlaytimePt(43), "43s");
+    assert.equal(formatPlaytimePt(123), "2m 03s");
+    assert.equal(formatPlaytimePt(69329), "19h 15m");
+    assert.equal(formatPlaytimePt(141273), "39h 14m");
+  });
+
+  it("formata o motivo do auto-pop com segundos por extenso e minutos quando >= 60s", () => {
+    assert.equal(formatAutopopReasonPt(undefined), null);
+    assert.equal(
+      formatAutopopReasonPt("51 troféus em 2s", 51, 2),
+      "51 troféus em 2 segundos"
+    );
+    assert.equal(
+      formatAutopopReasonPt("33 troféus em 1s", 33, 1),
+      "33 troféus em 1 segundo"
+    );
+    assert.equal(
+      formatAutopopReasonPt("stack posterior em 241s", 52, 241),
+      "52 troféus em 4m 01s"
+    );
   });
 
   it("calcula Termômetro do Sofá em todos os tiers", () => {
@@ -617,6 +647,123 @@ describe("buildDashboardDataFromSnapshots", () => {
     assert.equal(data.fastestPlatinums[1].durationFormatted, "15m 27s");
   });
 
+  it("extrai platinas com auto-pop ordenadas por data e resolve capa e horas de gameplay", () => {
+    const snap = makeSnapshot("2026-12-20", [
+      {
+        titleId: "CUSA02299_00",
+        name: "Marvel's Spider-Man",
+        category: "ps4_game",
+        imageUrl: "https://image.api.playstation.com/spidey-ps4.png",
+        seconds: 33678,
+        sessions: 12,
+      },
+      {
+        titleId: "PPSA01467_00",
+        name: "Marvel's Spider-Man",
+        category: "ps5_native_game",
+        imageUrl: "https://image.api.playstation.com/spidey-ps5.png",
+        seconds: 123,
+        sessions: 1,
+      },
+      {
+        titleId: "PPSA03952_00",
+        name: "RESIDENT EVIL 3",
+        category: "ps5_native_game",
+        imageUrl: "https://image.api.playstation.com/re3-ps5.png",
+        seconds: 43,
+        sessions: 1,
+      },
+    ]);
+
+    const platinumCache: PlatinumCacheFile = {
+      schemaVersion: 1,
+      onlineId: "J-Gates1",
+      accountId: "6705643528023865900",
+      trophyGroupId: "default",
+      updatedAt: "2026-12-20T22:00:00Z",
+      platinums: {
+        RE3: {
+          npCommunicationId: "NPWR24748_00",
+          npServiceName: "trophy2",
+          name: "RESIDENT EVIL 3",
+          platform: "PS5",
+          trophyGroupId: "default",
+          totalGroupTrophies: 33,
+          earnedGroupTrophies: 33,
+          missingTimestampCount: 0,
+          firstTrophyEarnedAt: "2022-06-14T01:39:36Z",
+          platinumEarnedAt: "2022-06-14T01:39:37Z",
+          lastTrophyEarnedAt: "2022-06-14T01:39:37Z",
+          durationSeconds: 1,
+          spanToLastTrophySeconds: 1,
+          isReliable: true,
+          isLikelyAutopop: true,
+          autopopReason: "33 troféus em 1s",
+          matchedPlayDurationSeconds: 43,
+          fetchedAt: "2026-12-20T22:00:00Z",
+        },
+        SPIDEY: {
+          npCommunicationId: "NPWR20813_00",
+          npServiceName: "trophy2",
+          name: "Marvel's Spider-Man Remastered",
+          platform: "PS5",
+          trophyGroupId: "default",
+          totalGroupTrophies: 51,
+          earnedGroupTrophies: 51,
+          missingTimestampCount: 0,
+          firstTrophyEarnedAt: "2025-09-17T01:55:56Z",
+          platinumEarnedAt: "2025-09-17T01:55:58Z",
+          lastTrophyEarnedAt: "2025-09-17T01:55:58Z",
+          durationSeconds: 2,
+          spanToLastTrophySeconds: 2,
+          isReliable: true,
+          isLikelyAutopop: true,
+          autopopReason: "51 troféus em 2s",
+          fetchedAt: "2026-12-20T22:00:00Z",
+        },
+        LEGIT: {
+          npCommunicationId: "NPWR99999_00",
+          npServiceName: "trophy2",
+          name: "Elden Ring",
+          platform: "PS5",
+          trophyGroupId: "default",
+          totalGroupTrophies: 42,
+          earnedGroupTrophies: 42,
+          missingTimestampCount: 0,
+          firstTrophyEarnedAt: "2024-01-01T12:00:00Z",
+          platinumEarnedAt: "2024-02-01T12:00:00Z",
+          lastTrophyEarnedAt: "2024-02-01T12:00:00Z",
+          durationSeconds: 2678400,
+          spanToLastTrophySeconds: 2678400,
+          isReliable: true,
+          isLikelyAutopop: false,
+          fetchedAt: "2026-12-20T22:00:00Z",
+        },
+      },
+    };
+
+    const data = buildDashboardDataFromSnapshots([snap], { platinumCache });
+    assert.equal(data.autopopPlatinums.length, 2);
+    // Ordenado do mais recente para o mais antigo
+    assert.equal(data.autopopPlatinums[0].name, "Marvel's Spider-Man Remastered");
+    assert.equal(data.autopopPlatinums[0].autopopDateFormatted, "16/09/2025");
+    assert.equal(data.autopopPlatinums[0].playDurationSeconds, 123);
+    assert.equal(data.autopopPlatinums[0].playDurationFormatted, "2m 03s");
+    assert.equal(
+      data.autopopPlatinums[0].imageUrl,
+      "https://image.api.playstation.com/spidey-ps5.png"
+    );
+
+    assert.equal(data.autopopPlatinums[1].name, "RESIDENT EVIL 3");
+    assert.equal(data.autopopPlatinums[1].autopopDateFormatted, "13/06/2022");
+    assert.equal(data.autopopPlatinums[1].playDurationSeconds, 43);
+    assert.equal(data.autopopPlatinums[1].playDurationFormatted, "43s");
+    assert.equal(
+      data.autopopPlatinums[1].imageUrl,
+      "https://image.api.playstation.com/re3-ps5.png"
+    );
+  });
+
   it("carrega dados reais do diretório data/snapshots via loadDashboardData", async () => {
     const data = await loadDashboardData();
     assert.equal(data.onlineId, "J-Gates1");
@@ -629,6 +776,18 @@ describe("buildDashboardDataFromSnapshots", () => {
     assert.equal(data.fastestPlatinums[0].durationFormatted, "13m 09s");
     for (const plat of data.fastestPlatinums) {
       assert.ok(plat.imageUrl, `Esperava imageUrl para ${plat.name}`);
+    }
+    assert.equal(data.autopopPlatinums.length, 6);
+    for (const ap of data.autopopPlatinums) {
+      assert.ok(ap.imageUrl, `Esperava imageUrl para auto-pop ${ap.name}`);
+      assert.ok(
+        ap.autopopDateFormatted,
+        `Esperava data formatada para auto-pop ${ap.name}`
+      );
+      assert.ok(
+        typeof ap.playDurationSeconds === "number" && ap.playDurationSeconds > 0,
+        `Esperava playDurationSeconds > 0 para auto-pop ${ap.name}`
+      );
     }
   });
 });

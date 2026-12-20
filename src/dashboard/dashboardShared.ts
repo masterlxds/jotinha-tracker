@@ -128,6 +128,20 @@ export interface DashboardFastestPlatinum {
   earnedTrophiesCount: number;
 }
 
+export interface DashboardAutopopPlatinum {
+  npCommunicationId: string;
+  name: string;
+  platform: string;
+  imageUrl?: string;
+  platinumEarnedAt: string | null;
+  autopopDateFormatted: string | null;
+  playDurationSeconds: number | null;
+  playDurationFormatted: string;
+  durationSeconds: number | null;
+  autopopReason?: string;
+  earnedTrophiesCount: number;
+}
+
 export interface RssPreviewItem {
   date: string;
   pubDateFormatted: string;
@@ -148,6 +162,7 @@ export interface DashboardData {
   personalRecord: DashboardPersonalRecord | null;
   vault: DashboardVault;
   fastestPlatinums: DashboardFastestPlatinum[];
+  autopopPlatinums: DashboardAutopopPlatinum[];
   rssPreviewItems: RssPreviewItem[];
 }
 
@@ -202,6 +217,68 @@ export function formatPlatinumSpeedPt(totalSeconds: number): string {
   const days = Math.floor(s / 86400);
   const hours = Math.floor((s % 86400) / 3600);
   return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+}
+
+export function formatPlaytimePt(
+  totalSeconds: number | null | undefined
+): string {
+  if (
+    totalSeconds === null ||
+    totalSeconds === undefined ||
+    !Number.isFinite(totalSeconds) ||
+    totalSeconds < 0
+  ) {
+    return "Indisponível";
+  }
+  const s = Math.round(totalSeconds);
+  if (s === 0) {
+    return "0m";
+  }
+  if (s < 60) {
+    return `${s}s`;
+  }
+  if (s < 3600) {
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}m ${String(secs).padStart(2, "0")}s`;
+  }
+  const hours = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  return `${hours}h ${String(mins).padStart(2, "0")}m`;
+}
+
+export function formatAutopopReasonPt(
+  reason?: string,
+  earnedTrophiesCount?: number,
+  durationSeconds?: number | null
+): string | null {
+  if (
+    typeof earnedTrophiesCount === "number" &&
+    earnedTrophiesCount > 0 &&
+    typeof durationSeconds === "number" &&
+    Number.isFinite(durationSeconds) &&
+    durationSeconds >= 0
+  ) {
+    const s = Math.round(durationSeconds);
+    if (s < 60) {
+      return `${earnedTrophiesCount} troféus em ${s} ${
+        s === 1 ? "segundo" : "segundos"
+      }`;
+    }
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${earnedTrophiesCount} troféus em ${mins}m ${String(secs).padStart(
+      2,
+      "0"
+    )}s`;
+  }
+  if (!reason) return null;
+  const trimmed = reason.trim();
+  if (!trimmed) return null;
+  const expanded = trimmed.replace(/\b(\d+)\s*s\b/gi, (_, num: string) => {
+    return `${num} ${num === "1" ? "segundo" : "segundos"}`;
+  });
+  return expanded.charAt(0).toUpperCase() + expanded.slice(1);
 }
 
 export function computeChairThermometer(daySeconds: number): ChairThermometerState {
