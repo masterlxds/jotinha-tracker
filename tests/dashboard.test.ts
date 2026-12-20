@@ -174,23 +174,28 @@ describe("helpers puros (duração, termômetro e touch grass)", () => {
     assert.equal(formatPlatinumSpeedPt(90000), "1d 1h");
   });
 
-  it("calcula Termômetro de Cadeira Gamer em todos os tiers", () => {
+  it("calcula Termômetro do Sofá em todos os tiers", () => {
     const zero = computeChairThermometer(0);
     assert.equal(zero.pct, 18);
     assert.equal(zero.tier, "cold");
-    assert.equal(zero.headline, "18% Fria");
+    assert.equal(zero.headline, "18% Frio");
+    assert.equal(zero.status, "Frio / Em repouso");
 
     const warm = computeChairThermometer(3 * 3600); // 22 + 31.2 = 53
     assert.equal(warm.pct, 53);
     assert.equal(warm.tier, "warm");
+    assert.equal(warm.headline, "53% Aquecido");
+    assert.equal(warm.status, "Morno · Espuma confortável");
 
     const hot = computeChairThermometer(5 * 3600); // 22 + 52 = 74
     assert.equal(hot.pct, 74);
     assert.equal(hot.tier, "hot");
+    assert.equal(hot.headline, "74% Aquecido");
 
     const critical = computeChairThermometer(7 * 3600); // 22 + 72.8 = 95
     assert.equal(critical.pct, 95);
     assert.equal(critical.tier, "critical");
+    assert.equal(critical.headline, "95% Aquecido");
 
     const capped = computeChairThermometer(12 * 3600);
     assert.equal(capped.pct, 100);

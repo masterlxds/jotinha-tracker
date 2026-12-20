@@ -213,30 +213,30 @@ export function computeChairThermometer(daySeconds: number): ChairThermometerSta
   if (pct <= 30) {
     return {
       pct,
-      headline: `${pct}% Fria`,
-      status: "Fria / Em repouso",
+      headline: `${pct}% Frio`,
+      status: "Frio / Em repouso",
       tier: "cold",
     };
   }
   if (pct <= 60) {
     return {
       pct,
-      headline: `${pct}% Aquecida`,
-      status: "Morna · Espuma confortável",
+      headline: `${pct}% Aquecido`,
+      status: "Morno · Espuma confortável",
       tier: "warm",
     };
   }
   if (pct <= 84) {
     return {
       pct,
-      headline: `${pct}% Aquecida`,
+      headline: `${pct}% Aquecido`,
       status: "Quente · Risco de marca permanente",
       tier: "hot",
     };
   }
   return {
     pct,
-    headline: `${pct}% Aquecida`,
+    headline: `${pct}% Aquecido`,
     status: "Pelando · Risco de Fusão 🔥",
     tier: "critical",
   };

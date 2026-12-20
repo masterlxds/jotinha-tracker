@@ -933,7 +933,98 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
         </article>
       </section>
 
-      {/* 5.5. PLATINAS MAIS RÁPIDAS (TOP 5 SEM AUTO-POP + JOTA-FLASH) */}
+      {/* 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS METER */}
+      <section className="bottom-grid" aria-label="Indicadores de sessão e bem-estar">
+        {/* Left: Termômetro do Sofá */}
+        <article className="chair-card" id="chairCard" data-tier={chair.tier}>
+          <div className="meter-head">
+            <h3 className="meter-title">🌡️ Termômetro do Sofá</h3>
+            <span id="chairRefChip" className="chair-ref-chip mono">
+              {chairRefLabel}
+            </span>
+          </div>
+          <div>
+            <div
+              id="chairBig"
+              className="chair-big tabular"
+              style={{ color: chairStyle.numColor }}
+            >
+              {chair.headline}
+            </div>
+            <div id="chairStatus" className="chair-status">
+              {chair.status}
+            </div>
+          </div>
+          <div>
+            <div className="chair-track" aria-hidden="true">
+              <div
+                id="chairFill"
+                className="chair-fill"
+                style={{
+                  width: `${chair.pct}%`,
+                  background: chairStyle.fillGrad,
+                  boxShadow: chairStyle.glow,
+                }}
+              />
+            </div>
+            <div className="chair-scale mono">
+              <span>Frio</span>
+              <span>Morno</span>
+              <span>Pelando 🔥</span>
+            </div>
+          </div>
+        </article>
+
+        {/* Right: Touch Grass Meter */}
+        <article className="grass-card" id="grassCard">
+          <div className="meter-head">
+            <h3 className="meter-title">🌱 Touch Grass Meter™</h3>
+            <span
+              id="grassBadge"
+              className="grass-badge"
+              style={{ borderColor: grassBorderColor }}
+            >
+              {touchGrass.badge}
+            </span>
+          </div>
+          <div className="grass-score-row">
+            <div>
+              <div id="grassPct" className="grass-big mono">
+                {touchGrass.pct}%
+              </div>
+            </div>
+            <span id="grassWeekTotal" className="grass-week-pill mono">
+              Total da semana: {touchGrass.weekDurationFormatted}
+            </span>
+          </div>
+          <div className="grass-track-wrap">
+            <div className="grass-track">
+              <div
+                id="grassThumb"
+                className="grass-thumb"
+                style={{
+                  left: `${touchGrass.pct}%`,
+                  borderColor: grassBorderColor,
+                }}
+              />
+            </div>
+            <div className="grass-scale mono">
+              <span>0% Caverna</span>
+              <span>50% Varanda</span>
+              <span>100% Parque</span>
+            </div>
+          </div>
+          <div
+            id="grassStatus"
+            className="grass-status"
+            style={{ borderColor: grassBorderColor }}
+          >
+            {touchGrass.status}
+          </div>
+        </article>
+      </section>
+
+      {/* 8. PLATINAS MAIS RÁPIDAS (TOP 5 SEM AUTO-POP + JOTA-FLASH) */}
       {data.fastestPlatinums.length > 0 ? (
         <section
           className="fastest-card"
@@ -1006,97 +1097,6 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
           </div>
         </section>
       ) : null}
-
-      {/* 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS METER */}
-      <section className="bottom-grid" aria-label="Indicadores de sessão e bem-estar">
-        {/* Left: Termômetro de Cadeira Gamer */}
-        <article className="chair-card" id="chairCard" data-tier={chair.tier}>
-          <div className="meter-head">
-            <h3 className="meter-title">🌡️ Termômetro de Cadeira Gamer</h3>
-            <span id="chairRefChip" className="chair-ref-chip mono">
-              {chairRefLabel}
-            </span>
-          </div>
-          <div>
-            <div
-              id="chairBig"
-              className="chair-big tabular"
-              style={{ color: chairStyle.numColor }}
-            >
-              {chair.headline}
-            </div>
-            <div id="chairStatus" className="chair-status">
-              {chair.status}
-            </div>
-          </div>
-          <div>
-            <div className="chair-track" aria-hidden="true">
-              <div
-                id="chairFill"
-                className="chair-fill"
-                style={{
-                  width: `${chair.pct}%`,
-                  background: chairStyle.fillGrad,
-                  boxShadow: chairStyle.glow,
-                }}
-              />
-            </div>
-            <div className="chair-scale mono">
-              <span>Fria</span>
-              <span>Morna</span>
-              <span>Pelando 🔥</span>
-            </div>
-          </div>
-        </article>
-
-        {/* Right: Touch Grass Meter */}
-        <article className="grass-card" id="grassCard">
-          <div className="meter-head">
-            <h3 className="meter-title">🌱 Touch Grass Meter™</h3>
-            <span
-              id="grassBadge"
-              className="grass-badge"
-              style={{ borderColor: grassBorderColor }}
-            >
-              {touchGrass.badge}
-            </span>
-          </div>
-          <div className="grass-score-row">
-            <div>
-              <div id="grassPct" className="grass-big mono">
-                {touchGrass.pct}%
-              </div>
-            </div>
-            <span id="grassWeekTotal" className="grass-week-pill mono">
-              Total da semana: {touchGrass.weekDurationFormatted}
-            </span>
-          </div>
-          <div className="grass-track-wrap">
-            <div className="grass-track">
-              <div
-                id="grassThumb"
-                className="grass-thumb"
-                style={{
-                  left: `${touchGrass.pct}%`,
-                  borderColor: grassBorderColor,
-                }}
-              />
-            </div>
-            <div className="grass-scale mono">
-              <span>0% Caverna</span>
-              <span>50% Varanda</span>
-              <span>100% Parque</span>
-            </div>
-          </div>
-          <div
-            id="grassStatus"
-            className="grass-status"
-            style={{ borderColor: grassBorderColor }}
-          >
-            {touchGrass.status}
-          </div>
-        </article>
-      </section>
 
       {/* FOOTER */}
       <footer className="footer-bar">
