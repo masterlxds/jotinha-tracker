@@ -143,6 +143,43 @@ export interface DashboardAutopopPlatinum {
   earnedTrophiesCount: number;
 }
 
+export interface DashboardLifeCounter {
+  totalSeconds: number;
+  totalHours: number;
+  totalHoursFormatted: string;
+  continuousDays: number;
+  continuousDaysFormatted: string;
+  continuousYearsFormatted: string;
+  workYearsFormatted: string;
+  yesterdaySeconds: number;
+  yesterdayFormatted: string;
+  gamesCount: number;
+}
+
+export interface DashboardDroppedGame {
+  npCommunicationId: string;
+  name: string;
+  platform: string;
+  imageUrl?: string;
+  progress: number;
+  earnedTrophies: number;
+  definedTrophies: number;
+  missingTrophies: number;
+  lastActivityAt: string;
+  lastActivityDateFormatted: string;
+  abandonedDays: number;
+  abandonedLabel: string;
+}
+
+export interface DashboardCemetery {
+  totalDropped: number;
+  totalIncomplete: number;
+  activeIncomplete: number;
+  oneTrophyAway: number;
+  referenceDateFormatted: string;
+  games: DashboardDroppedGame[];
+}
+
 export interface RssPreviewItem {
   date: string;
   pubDateFormatted: string;
@@ -164,6 +201,8 @@ export interface DashboardData {
   vault: DashboardVault;
   fastestPlatinums: DashboardFastestPlatinum[];
   autopopPlatinums: DashboardAutopopPlatinum[];
+  lifeCounter: DashboardLifeCounter;
+  cemetery: DashboardCemetery;
   rssPreviewItems: RssPreviewItem[];
 }
 

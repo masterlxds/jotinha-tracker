@@ -866,3 +866,93 @@ describe("buildDashboardDataFromSnapshots", () => {
     }
   });
 });
+
+describe("lifeCounter e cemetery", () => {
+  it("soma as horas de vida e só sepulta quem está sem atividade há mais de 30 dias", () => {
+    const trophies: PlayerDailySnapshot["trophies"] = {
+      summary: {
+        trophyLevel: 571,
+        progress: 5,
+        tier: 6,
+        earnedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+        totalEarned: 18,
+      },
+      totalTitles: 4,
+      titles: [
+        {
+          npCommunicationId: "NPWR00001_00",
+          npServiceName: "trophy2",
+          name: "Dropado Antigo",
+          platform: "PS5",
+          progress: 40,
+          definedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+          earnedTrophies: { bronze: 6, silver: 1, gold: 0, platinum: 0 },
+          lastUpdatedDateTime: "2026-01-10T12:00:00Z",
+        },
+        {
+          npCommunicationId: "NPWR00002_00",
+          npServiceName: "trophy2",
+          name: "Jogou Sem Troféu",
+          platform: "PS5",
+          progress: 82,
+          definedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+          earnedTrophies: { bronze: 9, silver: 4, gold: 1, platinum: 0 },
+          lastUpdatedDateTime: "2026-10-01T12:00:00Z",
+        },
+        {
+          npCommunicationId: "NPWR00003_00",
+          npServiceName: "trophy2",
+          name: "Ativo Recente",
+          platform: "PS5",
+          progress: 84,
+          definedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+          earnedTrophies: { bronze: 9, silver: 5, gold: 1, platinum: 0 },
+          lastUpdatedDateTime: "2026-12-20T12:00:00Z",
+        },
+        {
+          npCommunicationId: "NPWR00004_00",
+          npServiceName: "trophy2",
+          name: "Completo Antigo",
+          platform: "PS4",
+          progress: 100,
+          definedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+          earnedTrophies: { bronze: 10, silver: 5, gold: 2, platinum: 1 },
+          lastUpdatedDateTime: "2020-01-01T12:00:00Z",
+        },
+      ],
+    };
+
+    const day1 = makeSnapshot(
+      "2026-12-20",
+      [
+        { titleId: "PPSA00001_00", name: "Jogou Sem Troféu", seconds: 3600, sessions: 2 },
+        { titleId: "PPSA00002_00", name: "Outro Jogo", seconds: 7200, sessions: 3 },
+      ],
+      trophies
+    );
+    const day2 = makeSnapshot(
+      "2026-12-21",
+      [
+        { titleId: "PPSA00001_00", name: "Jogou Sem Troféu", seconds: 7200, sessions: 4 },
+        { titleId: "PPSA00002_00", name: "Outro Jogo", seconds: 7200, sessions: 3 },
+      ],
+      trophies
+    );
+    // Última sessão dentro dos 30 dias, mesmo sem troféu novo.
+    day2.games[0].lastPlayedDateTime = "2026-11-28T11:34:39Z";
+    day2.games[1].lastPlayedDateTime = "2026-06-01T00:00:00Z";
+
+    const data = buildDashboardDataFromSnapshots([day1, day2]);
+
+    assert.equal(data.lifeCounter.totalSeconds, 14400);
+    assert.equal(data.lifeCounter.totalHoursFormatted, "4 h");
+    assert.equal(data.lifeCounter.yesterdaySeconds, 3600);
+
+    assert.equal(data.cemetery.totalIncomplete, 3);
+    assert.equal(data.cemetery.activeIncomplete, 2);
+    assert.equal(data.cemetery.totalDropped, 1);
+    assert.equal(data.cemetery.games[0].name, "Dropado Antigo");
+    assert.equal(data.cemetery.games[0].missingTrophies, 11);
+    assert.ok(data.cemetery.games[0].abandonedDays > 30);
+  });
+});

@@ -14,11 +14,14 @@ import {
   formatPlatinumSpeedPt,
   formatPlaytimePt,
   type DashboardAutopopPlatinum,
+  type DashboardCemetery,
   type DashboardData,
+  type DashboardDroppedGame,
   type DashboardDay,
   type DashboardFastestPlatinum,
   type DashboardGameEntry,
   type DashboardHero,
+  type DashboardLifeCounter,
   type DashboardPersonalRecord,
   type DashboardPlatinumGain,
   type DashboardVault,
@@ -37,11 +40,14 @@ export {
   formatPlaytimePt,
   type ChairThermometerState,
   type DashboardAutopopPlatinum,
+  type DashboardCemetery,
   type DashboardData,
+  type DashboardDroppedGame,
   type DashboardDay,
   type DashboardFastestPlatinum,
   type DashboardGameEntry,
   type DashboardHero,
+  type DashboardLifeCounter,
   type DashboardPersonalRecord,
   type DashboardPlatinumGain,
   type DashboardVault,
@@ -800,6 +806,148 @@ function buildAutopopPlatinums(
   });
 }
 
+function formatIntPt(value: number): string {
+  return Math.round(value).toLocaleString("pt-BR");
+}
+
+function formatDecimalPt(value: number, digits = 1): string {
+  return value.toFixed(digits).replace(".", ",");
+}
+
+function buildLifeCounter(
+  latestSnapshot: PlayerDailySnapshot,
+  yesterdaySeconds: number
+): DashboardLifeCounter {
+  const totalSeconds = latestSnapshot.games.reduce(
+    (sum, game) =>
+      sum +
+      (Number.isFinite(game.playDurationSeconds)
+        ? Math.max(0, game.playDurationSeconds)
+        : 0),
+    0
+  );
+  const totalHours = totalSeconds / 3600;
+  const continuousDays = totalHours / 24;
+
+  return {
+    totalSeconds,
+    totalHours,
+    totalHoursFormatted: `${formatIntPt(totalHours)} h`,
+    continuousDays,
+    continuousDaysFormatted: `${formatIntPt(continuousDays)} dias`,
+    continuousYearsFormatted: `${formatDecimalPt(continuousDays / 365.25)} anos`,
+    // 8 h por dia útil, 260 dias úteis por ano.
+    workYearsFormatted: `${formatDecimalPt(totalHours / (8 * 260))} anos`,
+    yesterdaySeconds,
+    yesterdayFormatted: formatDurationPt(yesterdaySeconds),
+    gamesCount: latestSnapshot.games.length,
+  };
+}
+
+function trophyCountTotal(counts: {
+  bronze: number;
+  silver: number;
+  gold: number;
+  platinum: number;
+}): number {
+  return counts.bronze + counts.silver + counts.gold + counts.platinum;
+}
+
+function formatAbandonedLabel(days: number): string {
+  if (days < 60) return `há ${days} dias`;
+  const months = Math.floor(days / 30.44);
+  if (months < 24) return `há ${months} meses`;
+  const years = days / 365.25;
+  return `há ${formatDecimalPt(years)} anos`;
+}
+
+/**
+ * Cemitério dos Dropados, calculado só com os snapshots do repositório.
+ * Dropado = progresso de troféus abaixo de 100% e nenhuma atividade nos
+ * últimos 30 dias contados da captura do snapshot mais recente. Atividade é
+ * o sinal mais recente entre a última atualização da lista de troféus e a
+ * última sessão registrada do jogo de mesmo nome — jogar sem ganhar troféu
+ * também conta como atividade e tira o jogo do cemitério.
+ */
+function buildCemetery(
+  latestSnapshot: PlayerDailySnapshot,
+  gameImageMap: Map<string, string>
+): DashboardCemetery {
+  const reference = new Date(latestSnapshot.capturedAt);
+  const referenceMs = Number.isNaN(reference.getTime())
+    ? parseIsoDateUtc(latestSnapshot.date).getTime()
+    : reference.getTime();
+  const cutoffMs = referenceMs - 30 * 24 * 3600 * 1000;
+
+  const lastPlayedByName = new Map<string, number>();
+  for (const game of latestSnapshot.games) {
+    if (!game.lastPlayedDateTime) continue;
+    const playedMs = new Date(game.lastPlayedDateTime).getTime();
+    if (Number.isNaN(playedMs)) continue;
+    const key = normalizeTitleName(game.name);
+    if (playedMs > (lastPlayedByName.get(key) ?? 0)) {
+      lastPlayedByName.set(key, playedMs);
+    }
+  }
+
+  const titles = latestSnapshot.trophies?.titles ?? [];
+  const incomplete = titles.filter((title) => title.progress < 100);
+  const games: DashboardDroppedGame[] = [];
+  let activeIncomplete = 0;
+
+  for (const title of incomplete) {
+    const trophyMs = new Date(title.lastUpdatedDateTime).getTime();
+    const playedMs = lastPlayedByName.get(normalizeTitleName(title.name)) ?? 0;
+    const lastActivityMs = Math.max(
+      Number.isNaN(trophyMs) ? 0 : trophyMs,
+      playedMs
+    );
+
+    if (lastActivityMs > cutoffMs) {
+      activeIncomplete += 1;
+      continue;
+    }
+
+    const earnedTrophies = trophyCountTotal(title.earnedTrophies);
+    const definedTrophies = trophyCountTotal(title.definedTrophies);
+    const abandonedDays = Math.max(
+      0,
+      Math.floor((referenceMs - lastActivityMs) / (24 * 3600 * 1000))
+    );
+    const lastActivityAt = new Date(lastActivityMs).toISOString();
+
+    games.push({
+      npCommunicationId: title.npCommunicationId,
+      name: title.name,
+      platform: title.platform,
+      imageUrl:
+        title.iconUrl || gameImageMap.get(normalizeTitleName(title.name)),
+      progress: title.progress,
+      earnedTrophies,
+      definedTrophies,
+      missingTrophies: Math.max(0, definedTrophies - earnedTrophies),
+      lastActivityAt,
+      lastActivityDateFormatted:
+        formatIsoTimestampDatePt(lastActivityAt) ?? "—",
+      abandonedDays,
+      abandonedLabel: formatAbandonedLabel(abandonedDays),
+    });
+  }
+
+  games.sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
+
+  return {
+    totalDropped: games.length,
+    totalIncomplete: incomplete.length,
+    activeIncomplete,
+    oneTrophyAway: games.filter((game) => game.missingTrophies === 1).length,
+    referenceDateFormatted:
+      formatIsoTimestampDatePt(latestSnapshot.capturedAt) ??
+      formatDateMeta(latestSnapshot.date).formattedDate,
+    games,
+  };
+}
+
 export function buildDashboardDataFromSnapshots(
   rawSnapshots: PlayerDailySnapshot[],
   options?: { previewMood?: MoodKey; platinumCache?: PlatinumCacheFile | null }
@@ -847,6 +995,11 @@ export function buildDashboardDataFromSnapshots(
     gameImageMap
   );
   const rssPreviewItems = buildRssPreviewItems(allTrackedDaysDesc);
+  const lifeCounter = buildLifeCounter(
+    latestSnapshot,
+    allTrackedDaysDesc[0]?.totalDeltaSeconds ?? 0
+  );
+  const cemetery = buildCemetery(latestSnapshot, gameImageMap);
 
   let hero: DashboardHero;
   if (allTrackedDaysDesc.length > 0) {
@@ -892,6 +1045,8 @@ export function buildDashboardDataFromSnapshots(
     vault,
     fastestPlatinums,
     autopopPlatinums,
+    lifeCounter,
+    cemetery,
     rssPreviewItems,
   };
 }

@@ -216,6 +216,9 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
   // set when user clicks any bar in Boletim Semanal or navigates weeks
   const [inspectedDay, setInspectedDay] = useState<DashboardDay | null>(null);
 
+  // Cemitério dos Dropados: quantas lápides estão visíveis
+  const [cemeteryVisible, setCemeteryVisible] = useState(24);
+
   // Selected game in the Auto-Pop mural
   const [selectedAutopopId, setSelectedAutopopId] = useState<string | null>(null);
   const selectedAutopop = useMemo(
@@ -1260,6 +1263,140 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
           </div>
         </section>
       ) : null}
+
+      {/* 10. CONTADOR DE HORAS DE VIDA */}
+      <section className="life-card" aria-label="Contador de horas de vida">
+        <div className="life-head">
+          <div className="life-title-group">
+            <h3 className="life-title">⏳ CONTADOR DE HORAS DE VIDA</h3>
+            <span className="life-sub">
+              Tempo total de gameplay registrado na biblioteca PSN
+            </span>
+          </div>
+          <span className="life-badge mono">
+            {data.lifeCounter.gamesCount} JOGOS
+          </span>
+        </div>
+
+        <div className="life-big tabular">
+          {data.lifeCounter.totalHoursFormatted}
+        </div>
+        <p className="life-punchline">
+          São <strong>{data.lifeCounter.continuousDaysFormatted}</strong>{" "}
+          seguidos jogando sem parar —{" "}
+          <strong>{data.lifeCounter.continuousYearsFormatted}</strong> de vida
+          contínua, ou{" "}
+          <strong>{data.lifeCounter.workYearsFormatted}</strong> de trabalho em
+          horário comercial. E ontem foram mais{" "}
+          <strong>{data.lifeCounter.yesterdayFormatted}</strong>.
+        </p>
+
+        <div className="life-grid">
+          <div className="life-cell">
+            <span className="life-cell-label">Dias contínuos</span>
+            <span className="life-cell-val tabular">
+              {data.lifeCounter.continuousDaysFormatted}
+            </span>
+          </div>
+          <div className="life-cell">
+            <span className="life-cell-label">Anos contínuos</span>
+            <span className="life-cell-val tabular">
+              {data.lifeCounter.continuousYearsFormatted}
+            </span>
+          </div>
+          <div className="life-cell">
+            <span className="life-cell-label">Anos de trabalho (8h/dia)</span>
+            <span className="life-cell-val tabular">
+              {data.lifeCounter.workYearsFormatted}
+            </span>
+          </div>
+          <div className="life-cell">
+            <span className="life-cell-label">Só ontem</span>
+            <span className="life-cell-val tabular">
+              +{data.lifeCounter.yesterdayFormatted}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 11. CEMITÉRIO DOS DROPADOS */}
+      <section className="cemetery-card" aria-label="Cemitério dos dropados">
+        <div className="cemetery-head">
+          <div className="cemetery-title-group">
+            <h3 className="cemetery-title">🪦 CEMITÉRIO DOS DROPADOS</h3>
+            <span className="cemetery-sub">
+              Abaixo de 100% dos troféus e sem atividade há mais de 30 dias ·
+              conferido em {data.cemetery.referenceDateFormatted}
+            </span>
+          </div>
+          <span className="cemetery-badge mono">
+            {data.cemetery.totalDropped} SEPULTADOS
+          </span>
+        </div>
+
+        <p className="cemetery-punchline">
+          De {data.cemetery.totalIncomplete} jogos incompletos, só{" "}
+          {data.cemetery.activeIncomplete}{" "}
+          {data.cemetery.activeIncomplete === 1
+            ? "teve atividade"
+            : "tiveram atividade"}{" "}
+          nos últimos 30 dias. O resto descansa aqui — incluindo{" "}
+          {data.cemetery.oneTrophyAway} que faltava{" "}
+          {data.cemetery.oneTrophyAway === 1
+            ? "só 1 troféu"
+            : "só 1 troféu em cada um"}
+          .
+        </p>
+
+        <div className="cemetery-grid" role="list">
+          {data.cemetery.games.slice(0, cemeteryVisible).map((game) => (
+            <article
+              key={game.npCommunicationId}
+              className="tombstone"
+              role="listitem"
+            >
+              <div className="tombstone-frame">
+                <GameThumb
+                  className="tombstone-cover"
+                  src={game.imageUrl}
+                  alt={game.name}
+                  fallbackBg="#312e4a"
+                />
+                <span className="tombstone-progress mono">
+                  {game.progress}%
+                </span>
+                <span className="tombstone-plat mono">
+                  {game.platform.split(",")[0]}
+                </span>
+              </div>
+              <div className="tombstone-name">{game.name}</div>
+              <div className="tombstone-meta mono">
+                {game.earnedTrophies}/{game.definedTrophies} troféus · faltam{" "}
+                {game.missingTrophies}
+              </div>
+              <div className="tombstone-epitaph">
+                † abandonado {game.abandonedLabel} ·{" "}
+                {game.lastActivityDateFormatted}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {cemeteryVisible < data.cemetery.games.length ? (
+          <button
+            type="button"
+            className="cemetery-more-btn"
+            onClick={() =>
+              setCemeteryVisible((prev) =>
+                Math.min(prev + 48, data.cemetery.games.length)
+              )
+            }
+          >
+            Exumar mais lápides ({data.cemetery.games.length - cemeteryVisible}{" "}
+            restantes)
+          </button>
+        ) : null}
+      </section>
 
       {/* FOOTER */}
       <footer className="footer-bar">
