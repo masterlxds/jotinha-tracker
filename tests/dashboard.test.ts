@@ -211,6 +211,19 @@ describe("helpers puros (duração, termômetro e touch grass)", () => {
       formatAutopopTileSpeedPt(155038, "2 rajadas de 1s (30+30 troféus)"),
       "2×1s"
     );
+    assert.equal(formatAutopopTileSpeedPt(130463, "43 troféus em 2s"), "2s");
+    assert.equal(
+      formatAutopopTileSpeedPt(445401, "Loja in-game (~20 troféus)"),
+      "Loja"
+    );
+    assert.equal(
+      formatAutopopTileSpeedPt(648306, "Save scum (2 finais em 15m 27s)"),
+      "Save"
+    );
+    assert.equal(
+      formatAutopopReasonPt("Save scum (2 finais em 15m 27s)", 34, 648306),
+      "Save scum (2 finais em 15m 27s)"
+    );
     assert.equal(formatAutopopTileSpeedPt(2, "51 troféus em 2s"), "2s");
   });
 
@@ -787,7 +800,13 @@ describe("buildDashboardDataFromSnapshots", () => {
     for (const plat of data.fastestPlatinums) {
       assert.ok(plat.imageUrl, `Esperava imageUrl para ${plat.name}`);
     }
-    assert.equal(data.autopopPlatinums.length, 7);
+    assert.equal(data.autopopPlatinums.length, 12);
+    const bloodborne = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR05818_00"
+    );
+    assert.ok(bloodborne, "Esperava Bloodborne no mural do auto pop");
+    assert.equal(bloodborne.autopopDateFormatted, "08/05/2015");
+    assert.ok(bloodborne.autopopNote?.includes("15m 27s"));
     const gtav = data.autopopPlatinums.find(
       (ap) => ap.npCommunicationId === "NPWR21647_00"
     );
@@ -795,6 +814,45 @@ describe("buildDashboardDataFromSnapshots", () => {
     assert.equal(gtav.playDurationSeconds, 1743);
     assert.equal(gtav.playDurationFormatted, "29m 03s");
     assert.ok(gtav.autopopNote?.includes("PS4"));
+
+    const nioh2 = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR21360_00"
+    );
+    assert.ok(nioh2, "Esperava Nioh 2 (PS5) no mural do auto pop");
+    assert.equal(
+      formatAutopopReasonPt(
+        nioh2.autopopReason,
+        nioh2.earnedTrophiesCount,
+        nioh2.durationSeconds
+      ),
+      "43 troféus em 2 segundos"
+    );
+
+    const re7 = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR26708_00"
+    );
+    assert.ok(re7, "Esperava Resident Evil 7 (PS5) no mural do auto pop");
+    assert.equal(
+      formatAutopopReasonPt(
+        re7.autopopReason,
+        re7.earnedTrophiesCount,
+        re7.durationSeconds
+      ),
+      "29 troféus em 33 segundos"
+    );
+
+    const dsdc = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR21859_00"
+    );
+    assert.ok(dsdc, "Esperava Death Stranding Director's Cut (PS5) no mural");
+    assert.equal(dsdc.autopopDateFormatted, "07/01/2025");
+    assert.equal(dsdc.platinumEarnedAt, null);
+
+    const nier = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR08983_00"
+    );
+    assert.ok(nier, "Esperava NieR:Automata no mural do auto pop");
+    assert.ok(nier.autopopNote?.includes("Transcendent Being"));
     for (const ap of data.autopopPlatinums) {
       assert.ok(ap.imageUrl, `Esperava imageUrl para auto-pop ${ap.name}`);
       assert.ok(

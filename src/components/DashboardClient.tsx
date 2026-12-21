@@ -1192,6 +1192,12 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                         <span>{selectedAutopop.platform}</span>
                         <span>·</span>
                         <span>{selectedAutopop.earnedTrophiesCount} troféus</span>
+                        {!selectedAutopop.platinumEarnedAt ? (
+                          <>
+                            <span>·</span>
+                            <span>sem platina</span>
+                          </>
+                        ) : null}
                       </div>
                       <h4 className="autopop-detail-name">
                         {selectedAutopop.name}

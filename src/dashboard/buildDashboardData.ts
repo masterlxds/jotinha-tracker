@@ -97,7 +97,9 @@ function normalizeTitleName(name: string): string {
 function normalizeBaseTitleName(name: string): string {
   return normalizeTitleName(name)
     .replace(/\s*\(playstation\s*\d+\)$/i, "")
+    .replace(/[:\-–—]/g, " ")
     .replace(/\s+(remastered|director['’]s cut)$/i, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -756,8 +758,8 @@ function buildAutopopPlatinums(
   const autopops = Object.values(platinumCache.platinums)
     .filter((rec) => rec.isLikelyAutopop)
     .sort((a, b) => {
-      const timeA = a.platinumEarnedAt ?? "";
-      const timeB = b.platinumEarnedAt ?? "";
+      const timeA = a.platinumEarnedAt ?? a.lastTrophyEarnedAt ?? "";
+      const timeB = b.platinumEarnedAt ?? b.lastTrophyEarnedAt ?? "";
       if (timeA !== timeB) return timeB.localeCompare(timeA);
       return a.name.localeCompare(b.name);
     });
@@ -779,13 +781,15 @@ function buildAutopopPlatinums(
           ? matchedGame.playDurationSeconds
           : null;
 
+    const eventTimestamp = rec.platinumEarnedAt ?? rec.lastTrophyEarnedAt;
+
     return {
       npCommunicationId: rec.npCommunicationId,
       name: rec.name,
       platform: rec.platform,
       imageUrl: resolvedImage,
       platinumEarnedAt: rec.platinumEarnedAt,
-      autopopDateFormatted: formatIsoTimestampDatePt(rec.platinumEarnedAt),
+      autopopDateFormatted: formatIsoTimestampDatePt(eventTimestamp),
       playDurationSeconds,
       playDurationFormatted: formatPlaytimePt(playDurationSeconds),
       durationSeconds: rec.durationSeconds,

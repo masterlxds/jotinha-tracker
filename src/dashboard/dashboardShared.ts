@@ -252,10 +252,21 @@ export function formatAutopopTileSpeedPt(
   durationSeconds: number | null,
   reason?: string
 ): string | null {
-  if (typeof durationSeconds === "number" && durationSeconds > 600 && reason) {
-    const burstMatch = reason.match(/(\d+)\s+rajadas?\s+de\s+(\d+)\s*s\b/i);
+  const trimmed = reason?.trim();
+  if (typeof durationSeconds === "number" && durationSeconds > 600 && trimmed) {
+    const burstMatch = trimmed.match(/(\d+)\s+rajadas?\s+de\s+(\d+)\s*s\b/i);
     if (burstMatch) {
       return `${burstMatch[1]}×${burstMatch[2]}s`;
+    }
+    const singleBurstMatch = trimmed.match(/(\d+)\s*trof[eé]us?\s+em\s+(\d+)\s*s\b/i);
+    if (singleBurstMatch) {
+      return `${singleBurstMatch[2]}s`;
+    }
+    if (/^loja\b/i.test(trimmed)) {
+      return "Loja";
+    }
+    if (/^save\s+scum\b/i.test(trimmed)) {
+      return "Save";
     }
   }
   if (typeof durationSeconds === "number") {
@@ -293,9 +304,12 @@ export function formatAutopopReasonPt(
     )}s`;
   }
   if (!trimmed) return null;
-  const expanded = trimmed.replace(/\b(\d+)\s*s\b/gi, (_, num: string) => {
-    return `${num} ${num === "1" ? "segundo" : "segundos"}`;
-  });
+  const expanded = trimmed.replace(
+    /(?<!\dm\s)\b(\d+)\s*s\b/gi,
+    (_, num: string) => {
+      return `${num} ${num === "1" ? "segundo" : "segundos"}`;
+    }
+  );
   return expanded.charAt(0).toUpperCase() + expanded.slice(1);
 }
 
