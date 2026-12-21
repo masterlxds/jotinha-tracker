@@ -139,6 +139,7 @@ export interface DashboardAutopopPlatinum {
   playDurationFormatted: string;
   durationSeconds: number | null;
   autopopReason?: string;
+  autopopNote?: string;
   earnedTrophiesCount: number;
 }
 
@@ -247,18 +248,37 @@ export function formatPlaytimePt(
   return `${hours}h ${String(mins).padStart(2, "0")}m`;
 }
 
+export function formatAutopopTileSpeedPt(
+  durationSeconds: number | null,
+  reason?: string
+): string | null {
+  if (typeof durationSeconds === "number" && durationSeconds > 600 && reason) {
+    const burstMatch = reason.match(/(\d+)\s+rajadas?\s+de\s+(\d+)\s*s\b/i);
+    if (burstMatch) {
+      return `${burstMatch[1]}×${burstMatch[2]}s`;
+    }
+  }
+  if (typeof durationSeconds === "number") {
+    return formatPlatinumSpeedPt(durationSeconds);
+  }
+  return null;
+}
+
 export function formatAutopopReasonPt(
   reason?: string,
   earnedTrophiesCount?: number,
   durationSeconds?: number | null
 ): string | null {
-  if (
+  const trimmed = reason?.trim();
+  const useNumericSummary =
     typeof earnedTrophiesCount === "number" &&
     earnedTrophiesCount > 0 &&
     typeof durationSeconds === "number" &&
     Number.isFinite(durationSeconds) &&
-    durationSeconds >= 0
-  ) {
+    durationSeconds >= 0 &&
+    (durationSeconds <= 600 || !trimmed);
+
+  if (useNumericSummary) {
     const s = Math.round(durationSeconds);
     if (s < 60) {
       return `${earnedTrophiesCount} troféus em ${s} ${
@@ -272,8 +292,6 @@ export function formatAutopopReasonPt(
       "0"
     )}s`;
   }
-  if (!reason) return null;
-  const trimmed = reason.trim();
   if (!trimmed) return null;
   const expanded = trimmed.replace(/\b(\d+)\s*s\b/gi, (_, num: string) => {
     return `${num} ${num === "1" ? "segundo" : "segundos"}`;

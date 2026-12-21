@@ -3775,7 +3775,10 @@
       "durationSeconds": 155038,
       "spanToLastTrophySeconds": 155038,
       "isReliable": true,
-      "isLikelyAutopop": false,
+      "isLikelyAutopop": true,
+      "autopopReason": "2 rajadas de 1s (30+30 troféus)",
+      "autopopNote": "A versão de PS4 (CUSA00419_00) foi aberta em 19/03/2022 às 12:12 BRT, entre as duas sessões de PS5 (18/03 às 16:05 e 20/03 às 11:09 BRT), com tempo compatível para subir o save do Modo História. Os 60 troféus (51 do jogo base + 9 de Heists) caíram em duas rajadas de 1s (30 + 30) com apenas 29m 03s jogados no PS5.",
+      "matchedPlayDurationSeconds": 1743,
       "fetchedAt": "2026-12-20T22:46:59.291Z"
     },
     "NPWR21904_00": {

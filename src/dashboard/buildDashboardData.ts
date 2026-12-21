@@ -96,6 +96,7 @@ function normalizeTitleName(name: string): string {
 
 function normalizeBaseTitleName(name: string): string {
   return normalizeTitleName(name)
+    .replace(/\s*\(playstation\s*\d+\)$/i, "")
     .replace(/\s+(remastered|director['’]s cut)$/i, "")
     .trim();
 }
@@ -789,6 +790,7 @@ function buildAutopopPlatinums(
       playDurationFormatted: formatPlaytimePt(playDurationSeconds),
       durationSeconds: rec.durationSeconds,
       autopopReason: rec.autopopReason,
+      autopopNote: rec.autopopNote,
       earnedTrophiesCount: rec.earnedGroupTrophies,
     };
   });

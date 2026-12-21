@@ -10,6 +10,7 @@ import {
 } from "../src/dashboard/platinumMessages.js";
 import {
   formatAutopopReasonPt,
+  formatAutopopTileSpeedPt,
 } from "../src/dashboard/dashboardShared.js";
 import {
   buildDashboardDataFromSnapshots,
@@ -202,6 +203,15 @@ describe("helpers puros (duração, termômetro e touch grass)", () => {
       formatAutopopReasonPt("stack posterior em 241s", 52, 241),
       "52 troféus em 4m 01s"
     );
+    assert.equal(
+      formatAutopopReasonPt("2 rajadas de 1s (30+30 troféus)", 51, 155038),
+      "2 rajadas de 1 segundo (30+30 troféus)"
+    );
+    assert.equal(
+      formatAutopopTileSpeedPt(155038, "2 rajadas de 1s (30+30 troféus)"),
+      "2×1s"
+    );
+    assert.equal(formatAutopopTileSpeedPt(2, "51 troféus em 2s"), "2s");
   });
 
   it("calcula Termômetro do Sofá em todos os tiers", () => {
@@ -777,7 +787,14 @@ describe("buildDashboardDataFromSnapshots", () => {
     for (const plat of data.fastestPlatinums) {
       assert.ok(plat.imageUrl, `Esperava imageUrl para ${plat.name}`);
     }
-    assert.equal(data.autopopPlatinums.length, 6);
+    assert.equal(data.autopopPlatinums.length, 7);
+    const gtav = data.autopopPlatinums.find(
+      (ap) => ap.npCommunicationId === "NPWR21647_00"
+    );
+    assert.ok(gtav, "Esperava Grand Theft Auto V (PS5) no mural do auto pop");
+    assert.equal(gtav.playDurationSeconds, 1743);
+    assert.equal(gtav.playDurationFormatted, "29m 03s");
+    assert.ok(gtav.autopopNote?.includes("PS4"));
     for (const ap of data.autopopPlatinums) {
       assert.ok(ap.imageUrl, `Esperava imageUrl para auto-pop ${ap.name}`);
       assert.ok(

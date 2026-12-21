@@ -138,6 +138,7 @@ export interface PlatinumTimingRecord {
   isReliable: boolean;
   isLikelyAutopop: boolean;
   autopopReason?: string;
+  autopopNote?: string;
   matchedPlayDurationSeconds?: number;
   fetchedAt: string;
 }

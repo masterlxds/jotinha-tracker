@@ -2056,6 +2056,25 @@ body {
   color: #ffffff;
 }
 
+.autopop-note {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(34, 13, 61, 0.65);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(233, 213, 255, 0.92);
+}
+
+.autopop-note-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #67e8f9;
+}
+
 /* ===== 6 & 7. BOTTOM 2-COLUMN GRID: TERMÔMETRO + TOUCH GRASS ===== */
 .bottom-grid {
   display: grid;

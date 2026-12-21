@@ -5,8 +5,8 @@ import {
   computeChairThermometer,
   computeTouchGrass,
   formatAutopopReasonPt,
+  formatAutopopTileSpeedPt,
   formatDurationPt,
-  formatPlatinumSpeedPt,
   type DashboardData,
   type DashboardDay,
   type MoodKey,
@@ -1159,11 +1159,17 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                     <span className="autopop-tile-plat mono">
                       {plat.platform.split(",")[0]}
                     </span>
-                    {typeof plat.durationSeconds === "number" ? (
-                      <span className="autopop-tile-speed mono">
-                        ⚡ {formatPlatinumSpeedPt(plat.durationSeconds)}
-                      </span>
-                    ) : null}
+                    {(() => {
+                      const tileSpeed = formatAutopopTileSpeedPt(
+                        plat.durationSeconds,
+                        plat.autopopReason
+                      );
+                      return tileSpeed ? (
+                        <span className="autopop-tile-speed mono">
+                          ⚡ {tileSpeed}
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
                 </button>
               );
@@ -1172,66 +1178,74 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
 
           <div className="autopop-dossier" aria-live="polite">
             {selectedAutopop ? (
-              <div className="autopop-detail">
-                <div className="autopop-detail-left">
-                  <GameThumb
-                    className="autopop-detail-cover"
-                    src={selectedAutopop.imageUrl}
-                    alt={selectedAutopop.name}
-                    fallbackBg="#6d28d9"
-                  />
-                  <div className="autopop-detail-title-wrap">
-                    <div className="autopop-detail-kicker mono">
-                      <span>{selectedAutopop.platform}</span>
-                      <span>·</span>
-                      <span>{selectedAutopop.earnedTrophiesCount} troféus</span>
+              <>
+                <div className="autopop-detail">
+                  <div className="autopop-detail-left">
+                    <GameThumb
+                      className="autopop-detail-cover"
+                      src={selectedAutopop.imageUrl}
+                      alt={selectedAutopop.name}
+                      fallbackBg="#6d28d9"
+                    />
+                    <div className="autopop-detail-title-wrap">
+                      <div className="autopop-detail-kicker mono">
+                        <span>{selectedAutopop.platform}</span>
+                        <span>·</span>
+                        <span>{selectedAutopop.earnedTrophiesCount} troféus</span>
+                      </div>
+                      <h4 className="autopop-detail-name">
+                        {selectedAutopop.name}
+                      </h4>
                     </div>
-                    <h4 className="autopop-detail-name">
-                      {selectedAutopop.name}
-                    </h4>
                   </div>
-                </div>
 
-                <div className="autopop-detail-stats">
-                  <div className="autopop-stat-box">
-                    <span className="autopop-stat-label">Data do Auto-Pop</span>
-                    <span className="autopop-stat-val mono">
-                      {selectedAutopop.autopopDateFormatted ?? "Indisponível"}
-                    </span>
-                  </div>
-                  <div className="autopop-stat-box is-hours">
-                    <span className="autopop-stat-label">Total de Gameplay</span>
-                    <span className="autopop-stat-val mono">
-                      {selectedAutopop.playDurationFormatted}
-                    </span>
-                  </div>
-                  {formatAutopopReasonPt(
-                    selectedAutopop.autopopReason,
-                    selectedAutopop.earnedTrophiesCount,
-                    selectedAutopop.durationSeconds
-                  ) ? (
-                    <div className="autopop-stat-box is-reason">
-                      <span className="autopop-stat-label">Velocidade</span>
-                      <span className="autopop-stat-val">
-                        ⚡{" "}
-                        {formatAutopopReasonPt(
-                          selectedAutopop.autopopReason,
-                          selectedAutopop.earnedTrophiesCount,
-                          selectedAutopop.durationSeconds
-                        )}
+                  <div className="autopop-detail-stats">
+                    <div className="autopop-stat-box">
+                      <span className="autopop-stat-label">Data do Auto-Pop</span>
+                      <span className="autopop-stat-val mono">
+                        {selectedAutopop.autopopDateFormatted ?? "Indisponível"}
                       </span>
                     </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="autopop-close-btn"
-                    aria-label="Fechar detalhes do jogo"
-                    onClick={() => setSelectedAutopopId(null)}
-                  >
-                    ✕
-                  </button>
+                    <div className="autopop-stat-box is-hours">
+                      <span className="autopop-stat-label">Total de Gameplay</span>
+                      <span className="autopop-stat-val mono">
+                        {selectedAutopop.playDurationFormatted}
+                      </span>
+                    </div>
+                    {formatAutopopReasonPt(
+                      selectedAutopop.autopopReason,
+                      selectedAutopop.earnedTrophiesCount,
+                      selectedAutopop.durationSeconds
+                    ) ? (
+                      <div className="autopop-stat-box is-reason">
+                        <span className="autopop-stat-label">Velocidade</span>
+                        <span className="autopop-stat-val">
+                          ⚡{" "}
+                          {formatAutopopReasonPt(
+                            selectedAutopop.autopopReason,
+                            selectedAutopop.earnedTrophiesCount,
+                            selectedAutopop.durationSeconds
+                          )}
+                        </span>
+                      </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="autopop-close-btn"
+                      aria-label="Fechar detalhes do jogo"
+                      onClick={() => setSelectedAutopopId(null)}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
-              </div>
+                {selectedAutopop.autopopNote ? (
+                  <p className="autopop-note">
+                    <strong className="autopop-note-label mono">Nota:</strong>{" "}
+                    {selectedAutopop.autopopNote}
+                  </p>
+                ) : null}
+              </>
             ) : (
               <div className="autopop-hint">
                 👆 Clique em um jogo no mural para ver o nome, a data do auto-pop, o total de gameplay e a velocidade.
