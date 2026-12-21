@@ -1990,6 +1990,11 @@ body {
   gap: 3px;
 }
 
+.autopop-stat-box.is-hours {
+  border-color: rgba(34, 211, 238, 0.58);
+  background: rgba(6, 182, 212, 0.14);
+}
+
 .autopop-stat-box.is-reason {
   background: linear-gradient(
     135deg,
@@ -2018,6 +2023,10 @@ body {
   line-height: 1.2;
   color: #ffffff;
   white-space: nowrap;
+}
+
+.autopop-stat-box.is-hours .autopop-stat-val {
+  color: #67e8f9;
 }
 
 .autopop-stat-box.is-reason .autopop-stat-val {

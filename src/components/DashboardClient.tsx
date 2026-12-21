@@ -1199,6 +1199,12 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                       {selectedAutopop.autopopDateFormatted ?? "Indisponível"}
                     </span>
                   </div>
+                  <div className="autopop-stat-box is-hours">
+                    <span className="autopop-stat-label">Total de Gameplay</span>
+                    <span className="autopop-stat-val mono">
+                      {selectedAutopop.playDurationFormatted}
+                    </span>
+                  </div>
                   {formatAutopopReasonPt(
                     selectedAutopop.autopopReason,
                     selectedAutopop.earnedTrophiesCount,
@@ -1228,7 +1234,7 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
               </div>
             ) : (
               <div className="autopop-hint">
-                👆 Clique em um jogo no mural para ver o nome e a data do auto-pop.
+                👆 Clique em um jogo no mural para ver o nome, a data do auto-pop, o total de gameplay e a velocidade.
               </div>
             )}
           </div>
