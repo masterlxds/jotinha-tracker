@@ -2607,3 +2607,157 @@ body {
     height: 24px;
   }
 }
+
+/* ===== CHRISTMAS SEASON THEME ===== */
+.app.theme-christmas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(220, 38, 38, 0.2), transparent 38%),
+    radial-gradient(circle at 86% 14%, rgba(16, 185, 129, 0.16), transparent 40%),
+    radial-gradient(circle at 52% 90%, rgba(250, 204, 21, 0.11), transparent 44%);
+}
+
+@keyframes christmasTwinkle {
+  0%,
+  100% {
+    opacity: 0.96;
+    transform: scale(1);
+    filter: brightness(1.08);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+    filter: brightness(0.82);
+  }
+}
+
+.christmas-garland {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 2px 6px 6px;
+  position: relative;
+}
+
+.christmas-garland::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(250, 204, 21, 0.2),
+    rgba(148, 163, 184, 0.45) 50%,
+    rgba(250, 204, 21, 0.2)
+  );
+  border-radius: 999px;
+}
+
+.christmas-bulb {
+  position: relative;
+  width: 9px;
+  height: 11px;
+  border-radius: 50% 50% 60% 60%;
+  flex-shrink: 0;
+  animation: christmasTwinkle 2.4s ease-in-out infinite;
+}
+
+.christmas-bulb:nth-child(2n) {
+  animation-delay: 0.6s;
+}
+
+.christmas-bulb:nth-child(3n) {
+  animation-delay: 1.2s;
+}
+
+.christmas-bulb:nth-child(5n) {
+  animation-delay: 1.7s;
+}
+
+.christmas-bulb.b-red {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85), 0 0 14px rgba(239, 68, 68, 0.4);
+}
+
+.christmas-bulb.b-gold {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.85), 0 0 14px rgba(250, 204, 21, 0.4);
+}
+
+.christmas-bulb.b-cyan {
+  background: #22d3ee;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.85), 0 0 14px rgba(34, 211, 238, 0.35);
+}
+
+.christmas-bulb.b-pink {
+  background: #ff2a85;
+  box-shadow: 0 0 8px rgba(255, 42, 133, 0.85), 0 0 14px rgba(255, 42, 133, 0.38);
+}
+
+.christmas-bulb.b-grn {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85), 0 0 14px rgba(16, 185, 129, 0.4);
+}
+
+.theme-christmas .header-card {
+  background: linear-gradient(
+    128deg,
+    color-mix(in srgb, var(--card) 78%, #dc2626) 0%,
+    color-mix(in srgb, var(--card) 86%, #6d28d9) 48%,
+    color-mix(in srgb, var(--card) 80%, #059669) 100%
+  );
+  border-color: color-mix(in srgb, #fbbf24 58%, var(--border));
+  box-shadow:
+    0 0 0 1px rgba(220, 38, 38, 0.25),
+    0 10px 26px -14px rgba(250, 204, 21, 0.35);
+}
+
+.theme-christmas .deco-stripes .s-cyan {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+
+.theme-christmas .deco-stripes .s-purple {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+
+.theme-christmas .deco-stripes .s-pink {
+  background: linear-gradient(90deg, #059669, #34d399);
+}
+
+.theme-christmas .deco-stripes .s-gold {
+  background: linear-gradient(90deg, #ec4899, #ff2a85);
+}
+
+.snow-toggle-btn {
+  background: linear-gradient(95deg, #be123c, #dc2626);
+  border-color: color-mix(in srgb, #facc15 65%, var(--border));
+  color: #fefce8;
+  transition: transform 0.12s ease, filter 0.12s ease, background 0.18s ease,
+    border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.snow-toggle-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.snow-toggle-btn[aria-pressed="false"] {
+  background: color-mix(in srgb, var(--secondary) 82%, transparent);
+  border-color: color-mix(in srgb, var(--border) 72%, #94a3b8);
+  color: color-mix(in srgb, var(--foreground) 72%, var(--muted-foreground));
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-bulb {
+    animation: none;
+  }
+}

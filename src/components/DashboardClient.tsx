@@ -15,6 +15,15 @@ import {
   PLATINUM_MESSAGES,
   formatPlatinumMessage,
 } from "../dashboard/platinumMessages.js";
+import SnowfallOverlay from "./SnowfallOverlay.js";
+
+const CHRISTMAS_BULB_CLASSES = [
+  "b-red",
+  "b-gold",
+  "b-cyan",
+  "b-pink",
+  "b-grn",
+] as const;
 
 interface GamePaletteEntry {
   gradient: string;
@@ -195,7 +204,14 @@ function GameThumb({
   );
 }
 
-export default function DashboardClient({ data }: { data: DashboardData }) {
+export default function DashboardClient({
+  data,
+  christmasActive = false,
+}: {
+  data: DashboardData;
+  christmasActive?: boolean;
+}) {
+  const [snowEnabled, setSnowEnabled] = useState(true);
   const [rssOpen, setRssOpen] = useState(false);
   const [rssUrl, setRssUrl] = useState("/rss.xml");
   const [copiedRss, setCopiedRss] = useState(false);
@@ -339,9 +355,20 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
   const rssPreview = data.rssPreviewItems.slice(0, 2);
 
   return (
-    <div className="app">
+    <div className={christmasActive ? "app theme-christmas" : "app"}>
+      {christmasActive ? <SnowfallOverlay enabled={snowEnabled} /> : null}
       {/* 1. HEADER BENTO */}
       <header className="bento-card header-card">
+        {christmasActive ? (
+          <div className="christmas-garland" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span
+                key={i}
+                className={`christmas-bulb ${CHRISTMAS_BULB_CLASSES[i % CHRISTMAS_BULB_CLASSES.length]}`}
+              />
+            ))}
+          </div>
+        ) : null}
         <div className="deco-stripes" aria-hidden="true">
           <span className="s-cyan" />
           <span className="s-purple" />
@@ -359,6 +386,16 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
             </div>
           </div>
           <div className="header-pills">
+            {christmasActive ? (
+              <button
+                type="button"
+                className="pill snow-toggle-btn"
+                aria-pressed={snowEnabled}
+                onClick={() => setSnowEnabled((prev) => !prev)}
+              >
+                {snowEnabled ? "❄️ Neve" : "❄️ Neve off"}
+              </button>
+            ) : null}
             <span className="pill pill-ai">🤖 Curado por 14 IAs em consenso</span>
             <span className="pill pill-psn">
               {data.onlineId} · Lv. {formatIntPt(data.vault.trophyLevel)}
