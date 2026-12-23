@@ -3,6 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { loadDashboardData } from "./buildDashboardData.js";
+import { resolveOgBackgroundFile } from "./christmasSeason.js";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/jpeg";
@@ -11,10 +12,11 @@ const OG_JPEG_QUALITY = 85;
 const OG_CACHE_CONTROL =
   "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 
-export async function renderOgImage(): Promise<Response> {
+export async function renderOgImage(now: Date = new Date()): Promise<Response> {
+  const bgFile = resolveOgBackgroundFile(now);
   const [data, bgBuffer] = await Promise.all([
     loadDashboardData(),
-    readFile(path.join(process.cwd(), "assets", "og-christmas.jpg")),
+    readFile(path.join(process.cwd(), "assets", bgFile)),
   ]);
 
   const bgSrc = `data:image/jpeg;base64,${bgBuffer.toString("base64")}`;

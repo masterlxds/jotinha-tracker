@@ -10,3 +10,9 @@ export function isChristmasSeason(now: Date = new Date()): boolean {
   const day = Number(parts.find((part) => part.type === "day")?.value);
   return month === 12 && day >= 1 && day <= 29;
 }
+
+export function resolveOgBackgroundFile(
+  now: Date = new Date()
+): "og-christmas.jpg" | "og-default.jpg" {
+  return isChristmasSeason(now) ? "og-christmas.jpg" : "og-default.jpg";
+}
