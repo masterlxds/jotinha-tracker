@@ -219,6 +219,19 @@ body {
   transform: translateY(-1px);
 }
 
+.share-btn {
+  background: linear-gradient(95deg, #0891b2, #7c3aed);
+  border-color: color-mix(in srgb, #06b6d4 60%, var(--border));
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.share-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
 /* Collapsible RSS Drawer */
 .rss-drawer[hidden] {
   display: none;

@@ -215,6 +215,7 @@ export default function DashboardClient({
   const [rssOpen, setRssOpen] = useState(false);
   const [rssUrl, setRssUrl] = useState("/rss.xml");
   const [copiedRss, setCopiedRss] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
 
   const [platMsgIndex, setPlatMsgIndex] = useState<number>(
     data.hero.platinumGain?.initialMessageIndex ?? 0
@@ -291,6 +292,24 @@ export default function DashboardClient({
       }
     } catch {
       markCopied();
+    }
+  };
+
+  // No celular abre a folha nativa (WhatsApp etc.); sem Web Share, copia o link.
+  const handleShare = async () => {
+    const url = `${window.location.origin}/`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Jotinha Tracker", url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } catch (error) {
+      // Fechar a folha de compartilhamento não é erro.
+      if (error instanceof Error && error.name === "AbortError") return;
+      window.prompt("Copie o link:", url);
     }
   };
 
@@ -409,6 +428,27 @@ export default function DashboardClient({
               onClick={() => setRssOpen((prev) => !prev)}
             >
               📡 Feed RSS
+            </button>
+            <button type="button" className="pill share-btn" onClick={handleShare}>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+              </svg>
+              <span aria-live="polite">
+                {shareCopied ? "Link copiado!" : "Compartilhar"}
+              </span>
             </button>
           </div>
         </div>
