@@ -1,13 +1,17 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { loadDashboardData } from "./buildDashboardData.js";
 
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = "image/png";
+export const OG_CONTENT_TYPE = "image/jpeg";
 export const OG_ALT = "Jotinha Tracker — Estatísticas PSN";
+const OG_JPEG_QUALITY = 85;
+const OG_CACHE_CONTROL =
+  "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 
-export async function renderOgImage(): Promise<ImageResponse> {
+export async function renderOgImage(): Promise<Response> {
   const [data, bgBuffer] = await Promise.all([
     loadDashboardData(),
     readFile(path.join(process.cwd(), "assets", "og-christmas.jpg")),
@@ -17,7 +21,7 @@ export async function renderOgImage(): Promise<ImageResponse> {
   const roundedHours = data.hero.roundedHours;
   const onlineId = data.onlineId;
 
-  return new ImageResponse(
+  const pngResponse = new ImageResponse(
     (
       <div
         style={{
@@ -133,4 +137,18 @@ export async function renderOgImage(): Promise<ImageResponse> {
       ...OG_SIZE,
     }
   );
+
+  const pngBuffer = Buffer.from(await pngResponse.arrayBuffer());
+  const jpegBuffer = await sharp(pngBuffer)
+    .jpeg({ quality: OG_JPEG_QUALITY, progressive: false, mozjpeg: true })
+    .toBuffer();
+
+  return new Response(new Uint8Array(jpegBuffer), {
+    status: 200,
+    headers: {
+      "Content-Type": OG_CONTENT_TYPE,
+      "Content-Length": String(jpegBuffer.byteLength),
+      "Cache-Control": OG_CACHE_CONTROL,
+    },
+  });
 }

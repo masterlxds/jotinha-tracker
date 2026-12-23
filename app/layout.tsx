@@ -35,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: shareTitle,
       description,
+      url: "/",
       type: "website",
       locale: "pt_BR",
       siteName: "Jotinha Tracker",

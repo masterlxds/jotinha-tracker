@@ -17,7 +17,8 @@
     "next": "^16.5.3",
     "psn-api": "^2.14.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
