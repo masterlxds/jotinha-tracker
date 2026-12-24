@@ -3,7 +3,11 @@ import {
   loadDashboardData,
   type MoodKey,
 } from "../src/dashboard/buildDashboardData.js";
-import { isChristmasSeason } from "../src/dashboard/christmasSeason.js";
+import ChristmasModal from "../src/components/ChristmasModal.js";
+import {
+  isChristmasMessageActive,
+  isChristmasSeason,
+} from "../src/dashboard/christmasSeason.js";
 
 export const dynamic = "force-dynamic";
 
@@ -33,5 +37,10 @@ export default async function HomePage({
         ? false
         : isChristmasSeason();
   const data = await loadDashboardData({ previewMood });
-  return <DashboardClient data={data} christmasActive={christmasActive} />;
+  return (
+    <>
+      <DashboardClient data={data} christmasActive={christmasActive} />
+      {christmasActive && isChristmasMessageActive() ? <ChristmasModal /> : null}
+    </>
+  );
 }

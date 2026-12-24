@@ -11,6 +11,15 @@ export function isChristmasSeason(now: Date = new Date()): boolean {
   return month === 12 && day >= 1 && day <= 29;
 }
 
+const CHRISTMAS_MESSAGE_START = Date.parse("2026-12-24T00:00:00-03:00");
+const CHRISTMAS_MESSAGE_END = Date.parse("2026-12-26T00:00:00-03:00");
+
+/** Modal de Natal: somente 24 e 25/12/2026, no horário de Brasília. */
+export function isChristmasMessageActive(now: Date = new Date()): boolean {
+  const time = now.getTime();
+  return time >= CHRISTMAS_MESSAGE_START && time < CHRISTMAS_MESSAGE_END;
+}
+
 export function resolveOgBackgroundFile(
   now: Date = new Date()
 ): "og-christmas.jpg" | "og-default.jpg" {

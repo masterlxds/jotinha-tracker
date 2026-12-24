@@ -2774,3 +2774,97 @@ body {
     animation: none;
   }
 }
+
+/* ===== CHRISTMAS MESSAGE MODAL ===== */
+.christmas-modal {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.christmas-modal::backdrop {
+  background: rgba(5, 1, 12, 0.78);
+}
+
+html:has(.christmas-modal[open]) {
+  overflow: hidden;
+}
+
+.christmas-modal-content {
+  position: relative;
+}
+
+.christmas-modal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 55dvh;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.christmas-modal-body {
+  padding: 22px 24px 24px;
+  text-align: center;
+}
+
+.christmas-modal h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #fbbf24;
+}
+
+.christmas-modal p {
+  max-width: 44ch;
+  margin: 0 auto 20px;
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.christmas-modal button {
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+}
+
+.christmas-modal button:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+.christmas-modal-ok {
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: #c81e2b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.christmas-modal-ok:hover {
+  background: #b01824;
+}
+
+.christmas-modal-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(11, 4, 22, 0.8);
+  font-size: 24px;
+  line-height: 1;
+}
