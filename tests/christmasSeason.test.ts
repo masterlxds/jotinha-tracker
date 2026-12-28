@@ -9,10 +9,11 @@ import {
 } from "../src/dashboard/christmasSeason.js";
 
 describe("isChristmasSeason", () => {
-  it("retorna true durante o período natalino (1 a 29 de dezembro em BRT)", () => {
-    assert.equal(isChristmasSeason(new Date("2026-12-22T20:00:00-03:00")), true);
-    assert.equal(isChristmasSeason(new Date("2026-12-25T12:00:00-03:00")), true);
-    assert.equal(isChristmasSeason(new Date("2026-12-29T23:59:59-03:00")), true);
+  it("retorna false mesmo durante dezembro enquanto o tema de Natal estiver desativado", () => {
+    assert.equal(isChristmasSeason(new Date("2026-12-22T20:00:00-03:00")), false);
+    assert.equal(isChristmasSeason(new Date("2026-12-25T12:00:00-03:00")), false);
+    assert.equal(isChristmasSeason(new Date("2026-12-28T09:00:00-03:00")), false);
+    assert.equal(isChristmasSeason(new Date("2026-12-29T23:59:59-03:00")), false);
   });
 
   it("retorna false fora do período natalino (em BRT)", () => {
@@ -34,14 +35,18 @@ describe("isChristmasMessageActive", () => {
 });
 
 describe("resolveOgBackgroundFile", () => {
-  it("usa og-christmas.jpg durante o período natalino e og-default.jpg após/fora dele", () => {
+  it("sempre usa og-default.jpg enquanto o tema de Natal estiver desativado", () => {
     assert.equal(
       resolveOgBackgroundFile(new Date("2026-12-23T18:00:00-03:00")),
-      "og-christmas.jpg"
+      "og-default.jpg"
+    );
+    assert.equal(
+      resolveOgBackgroundFile(new Date("2026-12-28T09:00:00-03:00")),
+      "og-default.jpg"
     );
     assert.equal(
       resolveOgBackgroundFile(new Date("2026-12-29T23:59:59-03:00")),
-      "og-christmas.jpg"
+      "og-default.jpg"
     );
     assert.equal(
       resolveOgBackgroundFile(new Date("2026-12-30T00:00:00-03:00")),
