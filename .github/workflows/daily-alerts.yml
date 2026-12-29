@@ -1,0 +1,48 @@
+name: Alertas Diários (Discord e Telegram)
+
+on:
+  schedule:
+    # 12:15 UTC = 09:15 America/Sao_Paulo (BRT, UTC-3) — fora do minuto :00 para evitar pico/drop do GitHub Actions
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Forçar reenvio mesmo se a data mais recente já tiver sido disparada"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psn-daily-alerts
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Disparar alertas Discord e Telegram
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
+          KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          PSN_ONLINE_ID: ${{ vars.PSN_ONLINE_ID || secrets.PSN_ONLINE_ID }}
+          WEBHOOK_DISPATCH_FORCE: ${{ inputs.force == true && 'true' || 'false' }}
+        run: npm run notify

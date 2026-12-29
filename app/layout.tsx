@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import DashboardShell from "../src/components/DashboardShell.js";
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {children}
         </DashboardShell>
+        <Analytics />
       </body>
     </html>
   );

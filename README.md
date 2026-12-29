@@ -130,9 +130,9 @@ As inscrições ficam salvas via REST no **Upstash Redis**. O plano gratuito (*F
 
 ### Secrets / Variables no GitHub Actions
 
-O workflow `daily-psn-snapshot.yml` executa `npm run notify` ao final da coleta diária com:
+O workflow separado `daily-alerts.yml` executa `npm run notify` diariamente às **09:15 BRT** (`15 12 * * *` UTC) — ou manualmente via `workflow_dispatch` (com opção `force` para reenviar) — usando:
 
-- **Secrets:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `TELEGRAM_BOT_TOKEN`
+- **Secrets:** `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` *(ou `KV_REST_API_URL` / `KV_REST_API_TOKEN`)*, `TELEGRAM_BOT_TOKEN`
 - **Variables (ou Secrets):** `NEXT_PUBLIC_SITE_URL`, `PSN_ONLINE_ID`
 
 ### Configurar o Bot do Telegram (`@BotFather`)

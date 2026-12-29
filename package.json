@@ -16,6 +16,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "next": "^16.5.3",
     "psn-api": "^2.14.0",
     "react": "^19.3.1",
