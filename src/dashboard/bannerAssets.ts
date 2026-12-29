@@ -1,7 +1,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-export type BannerSlot = "chill" | "grind" | "marathon" | "plat" | "flash" | "natal";
+export type BannerSlot =
+  | "chill"
+  | "grind"
+  | "marathon"
+  | "plat"
+  | "flash"
+  | "natal"
+  | "anonovo";
 
 export interface ResolvedBannerAsset {
   slot: BannerSlot;
@@ -18,6 +25,7 @@ const SLOT_BASE_NAMES: Record<BannerSlot, string> = {
   plat: "jota-plat",
   flash: "jota-flash",
   natal: "jota-natal",
+  anonovo: "jota-anonovo",
 };
 
 const EXTENSION_MIME_MAP: Record<string, string> = {

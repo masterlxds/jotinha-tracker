@@ -1,7 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { loadDashboardData } from "../src/dashboard/buildDashboardData.js";
+import DashboardShell from "../src/components/DashboardShell.js";
+import {
+  isChristmasMessageActive,
+  isChristmasSeason,
+} from "../src/dashboard/christmasSeason.js";
+import { getCachedDashboardData } from "../src/dashboard/getCachedDashboardData.js";
+import {
+  isNewYearMessageActive,
+  isNewYearSeason,
+} from "../src/dashboard/newYearSeason.js";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 function getMetadataBase(): URL {
   const siteUrl =
@@ -18,7 +29,7 @@ function getMetadataBase(): URL {
 export async function generateMetadata(): Promise<Metadata> {
   let roundedHours = 0;
   try {
-    const data = await loadDashboardData();
+    const data = await getCachedDashboardData();
     roundedHours = data.hero.roundedHours;
   } catch {
     roundedHours = 0;
@@ -55,10 +66,33 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const data = await getCachedDashboardData();
+  const now = new Date();
+  const navBadges = {
+    today: `${data.hero.roundedHours}h`,
+    vault: data.lifeCounter.totalHoursFormatted,
+    platinums: String(data.vault.trophies.platinum),
+    cemetery: String(data.cemetery.totalDropped),
+  };
+
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <DashboardShell
+          onlineId={data.onlineId}
+          accountId={data.accountId}
+          trophyLevel={data.vault.trophyLevel}
+          rssPreviewItems={data.rssPreviewItems}
+          navBadges={navBadges}
+          defaultChristmasActive={isChristmasSeason(now)}
+          defaultChristmasMessageActive={isChristmasMessageActive(now)}
+          defaultNewYearActive={isNewYearSeason(now)}
+          defaultNewYearMessageActive={isNewYearMessageActive(now)}
+        >
+          {children}
+        </DashboardShell>
+      </body>
     </html>
   );
 }

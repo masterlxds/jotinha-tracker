@@ -110,3 +110,38 @@ Para pré-visualizar qualquer estado sem alterar os snapshots, use o parâmetro 
 ### Feed RSS (`/rss.xml`)
 
 O projeto expõe um feed RSS 2.0 em **`/rss.xml`** com **autodiscovery** configurado nos metadados HTML (`<link rel="alternate" type="application/rss+xml" href="/rss.xml" />`), permitindo assinar as atualizações diárias de gameplay, troféus e platinas diretamente em qualquer leitor RSS.
+
+## 6. Alertas Diários (Discord & Bot Grátis do Telegram)
+
+O painel permite cadastrar webhooks do **Discord** e chats do **Telegram** (usando o bot oficial grátis do projeto ou um bot próprio) para receber o resumo diário, novas platinas, recordes pessoais e ressurreições do cemitério.
+
+### Upstash Redis (plano grátis)
+
+As inscrições ficam salvas via REST no **Upstash Redis**. O plano gratuito (*Free Tier*, sem necessidade de cartão de crédito para começar) comporta com folga o limite de inscrições e o histórico de idempotência diária.
+
+### Variáveis de ambiente na Vercel
+
+- `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` *(ou `KV_REST_API_URL` / `KV_REST_API_TOKEN`)* — obrigatórias para salvar e gerenciar inscrições
+- `NEXT_PUBLIC_SITE_URL` — URL pública HTTPS do painel (ex.: `https://jotinha-tracker.vercel.app`)
+- `TELEGRAM_BOT_TOKEN` *(opcional)* — token do bot oficial criado no `@BotFather`
+- `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` *(opcional)* — `@username` do bot oficial (sem `@`) para exibir atalho no painel
+- `TELEGRAM_WEBHOOK_SECRET` *(opcional)* — segredo validado no header `x-telegram-bot-api-secret-token`
+- `WEBHOOK_DISPATCH_SECRET` *(opcional)* — Bearer token exigido para disparos manuais via `POST /api/webhooks/dispatch`
+
+### Secrets / Variables no GitHub Actions
+
+O workflow `daily-psn-snapshot.yml` executa `npm run notify` ao final da coleta diária com:
+
+- **Secrets:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `TELEGRAM_BOT_TOKEN`
+- **Variables (ou Secrets):** `NEXT_PUBLIC_SITE_URL`, `PSN_ONLINE_ID`
+
+### Configurar o Bot do Telegram (`@BotFather`)
+
+1. No Telegram, abra **@BotFather**, envie `/newbot`, escolha nome e username e copie o token (`TELEGRAM_BOT_TOKEN`).
+2. Configure `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_SITE_URL` (HTTPS) e opcionalmente `TELEGRAM_WEBHOOK_SECRET` no ambiente/Vercel.
+3. Registre o webhook e os comandos (`/start`, `/inscrever`, `/sair`, `/ontem`, `/id`, `/ajuda`) rodando uma única vez:
+
+```bash
+TELEGRAM_BOT_TOKEN="seu_token" NEXT_PUBLIC_SITE_URL="https://seu-app.vercel.app" npm run telegram:webhook
+```
+

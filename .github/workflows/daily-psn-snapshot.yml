@@ -56,6 +56,15 @@ jobs:
             git push
           fi
 
+      - name: Disparar alertas Discord e Telegram
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+          PSN_ONLINE_ID: ${{ vars.PSN_ONLINE_ID || secrets.PSN_ONLINE_ID }}
+        run: npm run notify
+
   deploy-pages:
     needs: collect
     if: always() && (needs.collect.result == 'success' || needs.collect.result == 'skipped')
