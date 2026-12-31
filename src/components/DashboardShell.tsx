@@ -9,6 +9,7 @@ import {
   isNavItemActive,
   type DashboardNavBadgeKey,
 } from "../dashboard/navigation.js";
+import BuyMeACoffeeButton from "./BuyMeACoffeeButton.js";
 import ChristmasModal from "./ChristmasModal.js";
 import FireworksCanvas from "./FireworksCanvas.js";
 import NewYearModal from "./NewYearModal.js";
@@ -275,6 +276,7 @@ export default function DashboardShell({
                 {shareCopied ? "Link copiado!" : "Compartilhar"}
               </span>
             </button>
+            <BuyMeACoffeeButton />
           </div>
         </div>
       </header>

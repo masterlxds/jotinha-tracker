@@ -245,6 +245,45 @@ body {
   transform: translateY(-1px);
 }
 
+.bmc-btn {
+  background: #bd5fff;
+  border-color: color-mix(in srgb, #000000 35%, #bd5fff);
+  color: #ffffff;
+  font-family: var(--font-cookie), "Cookie", cursive;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+  padding: 4px 11px;
+  text-decoration: none;
+  box-shadow: 0 0 12px -5px rgba(189, 95, 255, 0.65);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.14s ease;
+}
+
+.bmc-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px -4px rgba(189, 95, 255, 0.85);
+}
+
+.bmc-btn:focus-visible {
+  outline: 2px solid #ffdd00;
+  outline-offset: 2px;
+}
+
+.bmc-btn svg {
+  width: auto;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.bmc-btn .logo-coffee {
+  fill: #ffdd00;
+}
+
+.bmc-btn .logo-outline {
+  fill: #000000;
+}
+
 /* ===== 1.5. MULTI-PAGE NAVIGATION BAR ===== */
 .page-nav {
   display: grid;

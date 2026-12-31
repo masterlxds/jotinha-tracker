@@ -1,5 +1,6 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
+import { Cookie } from "next/font/google";
 import type { ReactNode } from "react";
 import DashboardShell from "../src/components/DashboardShell.js";
 import {
@@ -12,6 +13,13 @@ import {
   isNewYearSeason,
 } from "../src/dashboard/newYearSeason.js";
 import "./globals.css";
+
+const cookieFont = Cookie({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-cookie",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   };
 
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={cookieFont.variable}>
       <body>
         <DashboardShell
           onlineId={data.onlineId}
