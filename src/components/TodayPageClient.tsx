@@ -21,6 +21,7 @@ import {
   formatIntPt,
   type GamePaletteEntry,
 } from "./dashboardUi.js";
+import PhysicalMediaCountdownCard from "./PhysicalMediaCountdownCard.js";
 
 const NORMAL_MODE_COMMENTS: Record<MoodKey, string> = {
   chill:
@@ -663,6 +664,9 @@ export default function TodayPageClient({
           </div>
         </article>
       </section>
+
+      {/* CONTAGEM REGRESSIVA: FIM DA MÍDIA FÍSICA */}
+      <PhysicalMediaCountdownCard />
     </>
   );
 }
