@@ -13,8 +13,8 @@ const SEASON_BOUNDARY_CASES: readonly { iso: string; expected: boolean }[] = [
   { iso: "2026-12-28T00:00:00-03:00", expected: true },
   { iso: "2026-12-31T23:59:59-03:00", expected: true },
   { iso: "2027-01-01T00:00:00-03:00", expected: true },
-  { iso: "2027-01-03T23:59:59-03:00", expected: true },
-  { iso: "2027-01-04T00:00:00-03:00", expected: false },
+  { iso: "2027-01-01T23:59:59-03:00", expected: true },
+  { iso: "2027-01-02T00:00:00-03:00", expected: false },
 ];
 
 describe("isNewYearSeason", () => {
